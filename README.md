@@ -1,3 +1,20 @@
 # The Dolcetta – A Bake House, Pilani
 
-Static website (index.html + img/ + js/). Deployed on Vercel. No build step.
+Static website (index.html + img/ + js/) on Vercel, auto-deployed from `main`.
+
+## Online payment (Razorpay)
+
+Turns on by itself once these **Environment Variables** are set in Vercel (Project → Settings → Environment Variables), then redeploy:
+
+| Name | Value |
+|---|---|
+| `RAZORPAY_KEY_ID` | Key Id from Razorpay Dashboard → Account & Settings → API Keys (`rzp_test_...` first, later `rzp_live_...`) |
+| `RAZORPAY_KEY_SECRET` | Key Secret shown with it (never share it) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional: order alert on Telegram |
+| `RAZORPAY_WEBHOOK_SECRET` | optional: same secret typed in Razorpay → Webhooks (URL `https://YOUR-SITE/api/rzp/webhook`, event `order.paid`) |
+
+Without keys the site keeps the direct UPI + WhatsApp checkout.
+
+Flow: `/api/rzp/order` prices the cart from `lib/menu.js` (browser prices are never trusted) and creates a Razorpay order with the customer details in its notes → Razorpay Checkout popup → `/api/rzp/verify` checks the signature and that Razorpay reports the payment captured for the exact amount → customer sees "Order confirmed" and can send it on WhatsApp. Every paid order is also in the Razorpay dashboard with name, phone, items and address.
+
+After any price change in `index.html`, run `npm run menu` so the server charges the same prices. `npm test` runs offline tests.

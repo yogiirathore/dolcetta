@@ -766,7 +766,7 @@ const PREPAID=!!UPI_ID||UPI_DEMO; /* pay step turns on automatically once UPI_ID
 /* DEMO GATEWAY: full online-payment flow with a simulated payment page (no real money). Real Pine Labs is used when PAY_ONLINE=true on the hosted site (dolcetta-app). */
 const PAY_DEMO=false;
 let online=PAY_ONLINE||PAY_DEMO;
-/* Number that receives WhatsApp orders and party enquiries. TESTING: Jerry's own number (Dec 10). Shop number is 917300182627: switch back before launch. */
+/* Number that receives WhatsApp orders and party enquiries: shop number (Jerry chose for launch, Dec 11). */
 const WA='917300182627';
 const RG='Regular',LG='Large';
 /* [group, id, title, note, symbol, default colour, items[[name, price | [reg, large], colour?, sub?]]] */
@@ -928,6 +928,7 @@ $('#q').addEventListener('input',renderMenu);
 ['#fType','#fTime'].forEach(s=>$(s).addEventListener('change',updateLink));
 let busy=false;
 async function payOnline(){
+  if(RZP){rzpPay();return}
   if(PAY_DEMO&&!PAY_ONLINE){gwOpen();return}
   if(busy)return;busy=true;$('#err').textContent='Taking you to secure payment…';
   try{
@@ -972,6 +973,35 @@ function enter(where,cart){
 }
 
 
+
+/* Razorpay (live site on Vercel): turns on by itself when the server has Razorpay keys */
+let RZP=null;
+fetch('/api/rzp/config').then(r=>r.ok?r.json():null).then(c=>{if(c&&c.enabled){RZP=c;online=true;try{updateLink()}catch(e){}try{$('#adLink').hidden=true}catch(e){}}}).catch(()=>{});
+function loadRzp(){return window.Razorpay?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function rzpPay(){
+  if(busy)return;busy=true;$('#err').textContent='Opening secure payment…';
+  const ref=orderId(),body={ref,items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:$('#fName').value,phone:$('#fPhone').value}};
+  try{
+    const [res]=await Promise.all([fetch('/api/rzp/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),loadRzp()]);
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok||!d.order_id){$('#err').textContent=(d.error||'Online payment is not available right now.')+' You can still order on WhatsApp.';if(res.status>=500){RZP=null;online=PAY_DEMO;updateLink()}busy=false;return}
+    const rec={id:d.ref,at:Date.now(),status:'CREATED',items:d.lines.map(l=>({n:l.n,q:l.q,t:l.t})),sub:d.grand-d.fee,fee:d.fee,total:d.grand,name:d.name,phone:d.phone,type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),test:RZP.test};
+    const save1=(st,extra)=>{const a=ordersGet().filter(x=>x.id!==rec.id);Object.assign(rec,{status:st,paidAt:Date.now()},extra||{});ordersPut([rec,...a])};
+    save1('CREATED');
+    const r=new Razorpay({key:d.key_id,amount:d.amount,currency:'INR',name:'The Dolcetta',description:'Order '+d.ref,image:location.origin+'/img/logo.webp',order_id:d.order_id,
+      prefill:{name:d.name,contact:'+91'+d.phone},notes:{ref:d.ref},theme:{color:'#b3233a'},
+      modal:{ondismiss:()=>{busy=false;$('#err').textContent='Payment cancelled. Your cart is still here.'}},
+      handler:async resp=>{$('#err').textContent='Confirming payment…';
+        try{const v=await (await fetch('/api/rzp/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(resp)})).json();
+          if(v.paid){save1('PAID',{pay:v.payment_id});cart={};save();renderPicks();renderMenu();renderCart();try{localStorage.removeItem('dolcetta-oid')}catch(e){}location.hash='paid/'+rec.id}
+          else{save1('FAILED');location.hash='failed/'+rec.id}}
+        catch(e){save1('CHECKING',{pay:resp.razorpay_payment_id});$('#err').textContent='Payment done but confirmation is slow. Please send your order on WhatsApp with payment ID '+resp.razorpay_payment_id}
+        busy=false}});
+    r.on('payment.failed',()=>{save1('FAILED')});
+    r.open();
+  }catch(x){$('#err').textContent='Could not open payment. Please try again or order on WhatsApp.';busy=false}
+}
+
 /* demo gateway */
 let gwOrder=null;if(!online)$('#adLink').hidden=true;
 function ordersGet(){try{return JSON.parse(localStorage.getItem('dlc-orders')||'[]')}catch(e){return[]}}
@@ -1004,7 +1034,7 @@ function renderStatus(ref){
   const ok=o.status==='PAID';
   $('#stH').textContent=ok?'Order confirmed':'Payment failed';
   $('#stSub').textContent=ok?'Payment received. The shop has your order.':'No money was taken. You can try again or order on WhatsApp.';
-  const wa=`https://wa.me/${WA}?text=${encodeURIComponent(`Hello The Dolcetta! Checking on my order ${o.id}.\nPaid online: ${rupee(o.total)}${o.test?' (test)':''}\nName: ${o.name}`)}`;
+  const wa=`https://wa.me/${WA}?text=${encodeURIComponent(`Hello The Dolcetta! Checking on my order ${o.id}.\nPaid online: ${rupee(o.total)}${o.pay?` (Razorpay ${o.pay})`:''}${o.test?' (test)':''}\nName: ${o.name}`)}`;
   $('#stBody').innerHTML=`<span class="stbadge ${ok?'ok':'no'}">${ok?'✓ Payment received · Order confirmed':'✕ Payment failed'}</span>
     <h3 style="margin:16px 0 4px">Order ${o.id}</h3><p class="psm" style="margin:0">${new Date(o.paidAt||o.at).toLocaleString('en-IN')}${o.test?' · TEST payment, no real money':''}</p>
     <ul>${o.items.map(i=>`<li>${i.q} × ${i.n} · ${rupee(i.t)}</li>`).join('')}</ul>

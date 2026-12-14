@@ -1,0 +1,19 @@
+// POST: prices the cart on the server and creates a Razorpay order. Customer details go into the order notes,
+// so every paid order shows them in the Razorpay dashboard too.
+import { json, rzpReady, priceCart, rzp, clean, TYPES } from '../../lib/shop.js';
+export async function POST(req) {
+  const env = process.env;
+  if (!rzpReady(env)) return json({ error: 'Online payment is not set up yet.' }, 503);
+  let body; try { body = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
+  let c; try { c = priceCart(body); } catch { return json({ error: 'Your cart has an item we could not price. Please refresh and try again.' }, 400); }
+  const name = clean(body.customer?.name, 60), phone = clean(body.customer?.phone, 15).replace(/\D/g, '').slice(-10);
+  if (!name || phone.length !== 10) return json({ error: 'Please add your name and 10-digit mobile number.' }, 400);
+  if ((c.type === 'pilani' || c.type === 'bits' || c.type === 'out') && !clean(body.address)) return json({ error: 'Please add your delivery address.' }, 400);
+  const ref = /^DLC-\d{4}-\d{4}$/.test(body.ref) ? body.ref : 'DLC-' + Date.now().toString().slice(-8);
+  const items = c.lines.map(l => `${l.q} x ${l.n} = ₹${l.t}`).join('\n') + (c.fee ? `\nDelivery ₹${c.fee}` : '');
+  const order = await rzp(env, '/orders', { method: 'POST', body: JSON.stringify({
+    amount: c.grand * 100, currency: 'INR', receipt: ref,
+    notes: { ref, name, phone, type: TYPES[c.type], when: clean(body.when, 40), address: clean(body.address, 240), note: clean(body.note, 240), items: items.slice(0, 250) }
+  }) });
+  return json({ order_id: order.id, amount: order.amount, key_id: env.RAZORPAY_KEY_ID, ref, grand: c.grand, lines: c.lines, fee: c.fee, name, phone });
+}

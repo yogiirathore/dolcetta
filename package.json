@@ -1,0 +1,9 @@
+{
+  "name": "dolcetta-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "menu": "node tools/build-menu.mjs",
+    "test": "node test/rzp.test.mjs"
+  }
+}
