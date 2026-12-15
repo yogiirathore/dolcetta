@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
 <title>The Dolcetta Ordering</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
@@ -312,7 +313,9 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 @media(max-width:600px){.pgh{padding:92px 0 26px}}
 .pdemo{margin:6px 0 10px;padding:8px 12px;border-radius:12px;background:#fff3cd;color:#7a5200;font-size:13.5px;font-weight:500}
 #pay.demo .qr{position:relative}#pay.demo .qr:after{content:'SAMPLE';position:absolute;inset:0;display:grid;place-items:center;font:700 20px/1 Jost,sans-serif;letter-spacing:.12em;color:#b3233a;background:#ffffffb3;transform:rotate(-12deg)}
-.paid{margin-top:12px}.paidchk{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font-weight:600;cursor:pointer}
+:root{color-scheme:only light}
+.paid{margin-top:12px}.paidchk{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#fff;color:#3b211b;border:1.5px solid var(--line);font-weight:600;cursor:pointer}
+.paidchk:has(input:checked){background:#e3f6e8;border-color:#1c7a3c;color:#14532d}
 .paidchk input{width:22px;height:22px;accent-color:#b3233a}
 #pay.back .paidchk{border-color:#b3233a;box-shadow:0 0 0 4px #b3233a22;animation:breathe 1.6s ease-in-out 3}
 .utr{margin-top:8px}.utr summary{cursor:pointer;font-size:13.5px;color:#7a5a50}.utr input{margin-top:6px}
@@ -342,6 +345,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 .stcard ul{padding-left:18px}.stcard .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .adrow{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .adrow pre{white-space:pre-wrap;font:13px/1.45 Jost,sans-serif;margin:8px 0 0;color:#5a4540;background:#fff;border-radius:10px;padding:10px}
+.steps{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}.steps li{position:relative;padding-left:32px;color:#8a7069}.steps li:before{content:'';position:absolute;left:6px;top:4px;width:14px;height:14px;border-radius:50%;border:2px solid #d9c3bb;background:#fff}.steps li.done{color:#14532d;font-weight:600}.steps li.done:before{background:#1c7a3c;border-color:#1c7a3c}
 /* premium polish */
 .orn::after{content:"";display:block;width:150px;height:14px;margin-top:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 14'%3E%3Cpath d='M0 7h64M96 7h64' stroke='%23b0705a' stroke-width='1.4'/%3E%3Cpath d='M80 12c-6-4-10-6-10-9a3.4 3.4 0 0 1 10-1 3.4 3.4 0 0 1 10 1c0 3-4 5-10 9z' fill='%23b0705a'/%3E%3C/svg%3E") left center/contain no-repeat}
 .group{background:linear-gradient(90deg,#9a5a46,#e6ad93 45%,#b0705a 70%,#d99a80);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -950,7 +954,7 @@ $('#send').addEventListener('click',e=>{
     payOnline();return}
   const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name so the shop knows whose order it is.':$('#fType').value==='out'&&!$('#fPhone').value.trim()?'Please add your phone number so we can call you about the cake order.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':PREPAID&&(UPI_ID||UPI_DEMO)&&!$('#fPaid').checked?`Please pay ${rupee(grand())} with your UPI app first, then tick "I have paid".`:PREPAID&&(UPI_ID||UPI_DEMO)&&$('#fUtr').value.trim()&&!/^\d{12}$/.test($('#fUtr').value.trim())?'UTR should be 12 digits (or leave it empty).':'';
   $('#err').textContent=err;if(err){e.preventDefault();}
-  else $('#err').textContent=PREPAID&&(UPI_ID||UPI_DEMO)?'Opening WhatsApp… press send to place your paid order.':'Opening WhatsApp… press send there to place your order.';
+  else{$('#err').textContent=PREPAID&&(UPI_ID||UPI_DEMO)?'Opening WhatsApp… press send to place your paid order.':'Opening WhatsApp… press send there to place your order.';sentOrder();}
 });
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(message());$('#err').textContent='Order text copied.'}catch(x){$('#err').textContent='Copy was blocked here. Use the WhatsApp button instead.'}});
 $('#upiBtn').addEventListener('click',e=>{if(!UPI_ID){e.preventDefault();toast('Preview: UPI app will open here once the shop UPI ID is added');return}
@@ -1003,6 +1007,17 @@ async function rzpPay(){
   }catch(x){$('#err').textContent='Could not open payment. Please try again or order on WhatsApp.';busy=false}
 }
 
+
+/* WhatsApp order sent -> order placed screen */
+function sentOrder(){
+  const t=lines().reduce((a,l)=>a+l.t,0),fee=feeOf($('#fType').value,t),id=orderId();
+  const rec={id,at:Date.now(),status:PREPAID&&(UPI_ID||UPI_DEMO)?'SENT_PAID':'SENT',items:lines().map(l=>({n:label(l.it,l.sz),q:l.q,t:l.t})),sub:t,fee,total:t+fee,
+    name:$('#fName').value.trim(),phone:$('#fPhone').value.replace(/\D/g,'').slice(-10),type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),wa:$('#send').href};
+  ordersPut([rec,...ordersGet().filter(o=>o.id!==id)]);
+  setTimeout(()=>{cart={};save();renderPicks();renderMenu();renderCart();try{localStorage.removeItem('dolcetta-oid')}catch(e){}
+    $('#fPaid').checked=false;$('#pay').classList.remove('back');$('#err').textContent='';location.hash='sent/'+id},700);
+}
+
 /* demo gateway */
 let gwOrder=null;if(!online)$('#adLink').hidden=true;
 function ordersGet(){try{return JSON.parse(localStorage.getItem('dlc-orders')||'[]')}catch(e){return[]}}
@@ -1032,11 +1047,24 @@ function alertTxt(o){return `NEW PAID ORDER ${o.id}${o.test?' (TEST)':''}\n${o.i
 function renderStatus(ref){
   const [kind,id]=ref.split('/'),o=ordersGet().find(x=>x.id===id);
   if(!o){$('#stH').textContent='Order not found';$('#stSub').textContent='';$('#stBody').innerHTML='<p>We could not find this order on this device.</p><a class="btn" href="#menu">Back to menu</a>';return}
+  if(kind==='sent'){
+    const paid=o.status==='SENT_PAID';
+    $('#stH').textContent='Order placed';$('#stSub').textContent=paid?'We have your order and payment details. The shop will confirm on WhatsApp after checking the payment.':'We have your order. The shop will confirm on WhatsApp.';
+    const tr=`https://wa.me/${WA}?text=${encodeURIComponent(`Hello The Dolcetta! What is the status of my order ${o.id}?\nName: ${o.name}`)}`;
+    $('#stBody').innerHTML=`<span class="stbadge ok">✓ Order placed · Tracking no. ${o.id}</span>
+      <h3 style="margin:16px 0 4px">Order ${o.id}</h3><p class="psm" style="margin:0">${new Date(o.at).toLocaleString('en-IN')}</p>
+      <ol class="steps"><li class="done">Order sent on WhatsApp</li><li class="${paid?'done':''}">${paid?'Payment made by UPI ('+rupee(o.total)+')':'Payment'}</li><li>Shop confirms your order</li><li>${/Delivery|outside/i.test(o.type)?'Out for delivery':'Ready for pickup'}</li></ol>
+      <ul>${o.items.map(i=>`<li>${i.q} × ${i.n} · ${rupee(i.t)}</li>`).join('')}</ul>
+      ${o.fee?`<p>Delivery: ${rupee(o.fee)}</p>`:''}<p><b>Total: ${rupee(o.total)}</b></p>
+      <p>${o.type} · ${o.when}${o.addr?`<br>${o.addr.replace(/</g,'&lt;')}`:''}</p>
+      <p class="psm">Did WhatsApp not open, or you didn't press send? <a href="${o.wa}" target="_blank" rel="noopener">Send the order again</a></p>
+      <div class="cta"><a class="btn wa" target="_blank" rel="noopener" href="${tr}">Track order on WhatsApp</a><a class="btn line" href="#menu">Order more</a></div>`;
+    return}
   const ok=o.status==='PAID';
   $('#stH').textContent=ok?'Order confirmed':'Payment failed';
   $('#stSub').textContent=ok?'Payment received. The shop has your order.':'No money was taken. You can try again or order on WhatsApp.';
   const wa=`https://wa.me/${WA}?text=${encodeURIComponent(`Hello The Dolcetta! Checking on my order ${o.id}.\nPaid online: ${rupee(o.total)}${o.pay?` (Razorpay ${o.pay})`:''}${o.test?' (test)':''}\nName: ${o.name}`)}`;
-  $('#stBody').innerHTML=`<span class="stbadge ${ok?'ok':'no'}">${ok?'✓ Payment received · Order confirmed':'✕ Payment failed'}</span>
+  $('#stBody').innerHTML=`<span class="stbadge ${ok?'ok':'no'}">${ok?'✓ Payment received · Order confirmed · Tracking no. '+o.id:'✕ Payment failed'}</span>
     <h3 style="margin:16px 0 4px">Order ${o.id}</h3><p class="psm" style="margin:0">${new Date(o.paidAt||o.at).toLocaleString('en-IN')}${o.test?' · TEST payment, no real money':''}</p>
     <ul>${o.items.map(i=>`<li>${i.q} × ${i.n} · ${rupee(i.t)}</li>`).join('')}</ul>
     ${o.fee?`<p>Delivery: ${rupee(o.fee)}</p>`:''}<p><b>Total ${ok?'paid':''}: ${rupee(o.total)}</b></p>
@@ -1054,7 +1082,7 @@ const PTITLE={home:'The Dolcetta – A Bake House, Pilani',menu:'Menu · The Dol
 let curPage='';
 function route(){
   const h=decodeURIComponent(location.hash.slice(1)).replace(/^\//,'');let pg=h in ALIAS?ALIAS[h]:h,target=null;
-  let sref='';if(/^(paid|failed)\//.test(h)){sref=h;pg='status'}
+  let sref='';if(/^(paid|failed|sent)\//.test(h)){sref=h;pg='status'}
   if(!PAGES.includes(pg)){const el=h&&document.getElementById(h);const pe=el&&el.closest('[data-page]');pg=pe?pe.dataset.page:'home';if(pe)target=el}
   const changed=pg!==curPage;curPage=pg;
   document.querySelectorAll('[data-page]').forEach(p=>{p.hidden=p.dataset.page!==pg});
