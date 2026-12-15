@@ -1,6 +1,6 @@
 // POST after the Razorpay popup succeeds. Paid only if the signature matches AND Razorpay itself says the payment
 // for this order is captured/authorized for the exact order amount.
-import { json, rzpReady, rzp, checkoutSig, telegram, alertText } from '../../lib/shop.js';
+import { json, rzpReady, rzp, checkoutSig, keySecret, telegram, alertText } from '../../lib/shop.js';
 import { storeReady, getOrder, putOrder } from '../../lib/store.js';
 export async function POST(req) {
   const env = process.env;
