@@ -577,7 +577,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
         </div>
         <div id="payOnline" hidden>
           <div class="amt" id="onAmt">₹0</div>
-          <p class="psm">Pay securely with UPI, card or netbanking through Pine Labs. Your order is confirmed automatically the moment payment is received, and you get a confirmation page with your order ID.</p>
+          <p class="psm">Pay securely with any UPI app (GPay, PhonePe, Paytm), card or netbanking through Razorpay. Your order is confirmed only after the payment is verified, and you get a confirmation page with your tracking number.</p>
         </div>
         <p class="psm" id="paySoon" hidden>Online payment is being set up. Send your order and we will share the payment details on WhatsApp. It is confirmed once paid.</p>
       </div>
@@ -781,6 +781,7 @@ const PREPAID=!!UPI_ID||UPI_DEMO; /* pay step turns on automatically once UPI_ID
 /* DEMO GATEWAY: full online-payment flow with a simulated payment page (no real money). Real Pine Labs is used when PAY_ONLINE=true on the hosted site (dolcetta-app). */
 const PAY_DEMO=false;
 let online=PAY_ONLINE||PAY_DEMO;
+let cfgDone=PAY_DEMO||location.protocol==='file:'; /* wait for /api/rzp/config before showing any pay option */
 /* Number that receives WhatsApp orders and party enquiries: shop number (Jerry chose for launch, Dec 11). */
 const WA='917300182627';
 const RG='Regular',LG='Large';
@@ -866,6 +867,7 @@ const grand=()=>{const t=lines().reduce((a,l)=>a+l.t,0);return t+feeOf($('#fType
 let lastQr='';
 function payUpdate(){
   const g=grand(),id=orderId();$('#payAmt').textContent=rupee(g);$('#oid').textContent=id;
+  if(!cfgDone){$('#pay').hidden=true;$('#send').textContent='Loading secure payment…';$('#send').classList.remove('wa');return}
   $('#pay').hidden=!online&&!PREPAID;
   $("#payH").textContent=online?"Secure online payment":"Pay first, then send";$("#payOnline").hidden=!online;$('#onAmt').textContent=rupee(g);
   const demo=!UPI_ID&&UPI_DEMO;$('#payLive').hidden=online||(!UPI_ID&&!demo);$('#paySoon').hidden=online||!!UPI_ID||demo;$('#payDemo').hidden=!demo;$('#pay').classList.toggle('demo',demo);
@@ -958,6 +960,7 @@ async function payOnline(){
   busy=false;
 }
 $('#send').addEventListener('click',e=>{
+  if(!cfgDone){e.preventDefault();$('#err').textContent='Loading secure payment, one moment…';return}
   if(online){e.preventDefault();
     const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name.':$('#fPhone').value.replace(/\D/g,'').length<10?'Please add your 10-digit mobile number.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':'';
     if(err){$('#err').textContent=err;return}
@@ -991,7 +994,8 @@ function enter(where,cart){
 
 /* Razorpay (live site on Vercel): turns on by itself when the server has Razorpay keys */
 let RZP=null;
-fetch('/api/rzp/config').then(r=>r.ok?r.json():null).then(c=>{if(c&&c.enabled){RZP=c;online=true;try{updateLink()}catch(e){}try{$('#adLink').hidden=true}catch(e){}}}).catch(()=>{});
+fetch('/api/rzp/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.enabled){RZP=c;online=true;try{$('#adLink').hidden=true}catch(e){}}}).catch(()=>{}).finally(()=>{cfgDone=true;try{updateLink()}catch(e){}});
+setTimeout(()=>{if(!cfgDone){cfgDone=true;try{updateLink()}catch(e){}}},6000);
 function loadRzp(){return window.Razorpay?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 async function rzpPay(){
   if(busy)return;busy=true;$('#err').textContent='Opening secure payment…';
@@ -999,7 +1003,7 @@ async function rzpPay(){
   try{
     const [res]=await Promise.all([fetch('/api/rzp/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),loadRzp()]);
     const d=await res.json().catch(()=>({}));
-    if(!res.ok||!d.order_id){$('#err').textContent=(d.error||'Online payment is not available right now.')+' You can still order on WhatsApp.';if(res.status>=500){RZP=null;online=PAY_DEMO;updateLink()}busy=false;return}
+    if(!res.ok||!d.order_id){$('#err').textContent=(d.error||'Online payment is not available right now.')+' Please try again, or call the shop on 073001 82627.';busy=false;return}
     const rec={id:d.ref,at:Date.now(),status:'CREATED',items:d.lines.map(l=>({n:l.n,q:l.q,t:l.t})),sub:d.grand-d.fee,fee:d.fee,total:d.grand,name:d.name,phone:d.phone,type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),test:RZP.test};
     const save1=(st,extra)=>{const a=ordersGet().filter(x=>x.id!==rec.id);Object.assign(rec,{status:st,paidAt:Date.now()},extra||{});ordersPut([rec,...a])};
     save1('CREATED');
@@ -1014,7 +1018,7 @@ async function rzpPay(){
         busy=false}});
     r.on('payment.failed',()=>{save1('FAILED')});
     r.open();
-  }catch(x){$('#err').textContent='Could not open payment. Please try again or order on WhatsApp.';busy=false}
+  }catch(x){$('#err').textContent='Could not open payment. Please check your internet and try again, or call the shop on 073001 82627.';busy=false}
 }
 
 
