@@ -738,7 +738,8 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
     <label for="sNote">Budget or anything else</label>
     <textarea id="sNote" placeholder="Budget per guest, theme, stall size, collab idea…"></textarea>
     <a class="btn wa" id="ssend" href="https://wa.me/917300182627" target="_blank" rel="noopener">Send stall enquiry on WhatsApp</a>
-    <p class="psm">Prefer email? Write to <a href="mailto:support@thedolcetta.com?subject=Stall%20enquiry">support@thedolcetta.com</a></p>
+    <a class="btn line" id="smail" href="mailto:support@thedolcetta.com?subject=Stall%20enquiry" style="margin-top:8px">Send enquiry by email</a>
+    <p class="psm">Email goes to support@thedolcetta.com</p>
     <p class="err" id="serr" role="status"></p>
   </form>
 </div></section>
@@ -1247,8 +1248,9 @@ function smsg(){
   if(v('sNote'))m+=`\nNotes: ${v('sNote')}`;
   return m+`\n\nPlease call me with the menu and a quote.`;
 }
-const supd=()=>{$('#ssend').href=`https://wa.me/${WA}?text=${encodeURIComponent(smsg())}`};
+const supd=()=>{$('#ssend').href=`https://wa.me/${WA}?text=${encodeURIComponent(smsg())}`;$('#smail').href=`mailto:support@thedolcetta.com?subject=${encodeURIComponent('Stall enquiry: '+$('#sType').value+($('#sName').value.trim()?' - '+$('#sName').value.trim():''))}&body=${encodeURIComponent(smsg())}`};
 $('#sform').addEventListener('input',supd);$('#sform').addEventListener('change',supd);$('#sform').addEventListener('submit',e=>e.preventDefault());
+$('#smail').addEventListener('click',e=>{const err=!$('#sName').value.trim()?'Please add your name.':!$('#sPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#serr').textContent=err||'Opening your email app… press send there.';if(err)e.preventDefault()});
 $('#ssend').addEventListener('click',e=>{const err=!$('#sName').value.trim()?'Please add your name.':!$('#sPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#serr').textContent=err||'Opening WhatsApp… press send there to share your enquiry.';if(err)e.preventDefault()});
 supd();
 
