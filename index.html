@@ -346,6 +346,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 .adrow{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .adrow pre{white-space:pre-wrap;font:13px/1.45 Jost,sans-serif;margin:8px 0 0;color:#5a4540;background:#fff;border-radius:10px;padding:10px}
 .steps{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}.steps li{position:relative;padding-left:32px;color:#8a7069}.steps li:before{content:'';position:absolute;left:6px;top:4px;width:14px;height:14px;border-radius:50%;border:2px solid #d9c3bb;background:#fff}.steps li.done{color:#14532d;font-weight:600}.steps li.done:before{background:#1c7a3c;border-color:#1c7a3c}
+.trform{display:grid;gap:12px;margin-bottom:10px}.trform label{display:block;font-weight:600;margin-bottom:4px}.trform input{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;color:inherit}.steps small{color:#8a7069;font-weight:400}
 /* premium polish */
 .orn::after{content:"";display:block;width:150px;height:14px;margin-top:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 14'%3E%3Cpath d='M0 7h64M96 7h64' stroke='%23b0705a' stroke-width='1.4'/%3E%3Cpath d='M80 12c-6-4-10-6-10-9a3.4 3.4 0 0 1 10-1 3.4 3.4 0 0 1 10 1c0 3-4 5-10 9z' fill='%23b0705a'/%3E%3C/svg%3E") left center/contain no-repeat}
 .group{background:linear-gradient(90deg,#9a5a46,#e6ad93 45%,#b0705a 70%,#d99a80);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -409,7 +410,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 .collage{height:420px}
 .facts b{font-size:20px}
 .pnav{display:none}
-.top nav .pill[href="#about"],.top nav .pill[href="#reviews"]{display:none}
+.top nav .pill[href="#about"],.top nav .pill[href="#reviews"],.top nav .pill[href="#track"]{display:none}
 .strip .wrap{grid-template-columns:repeat(2,minmax(0,1fr));font-size:13.5px;gap:10px 14px}
 .strip b{font-size:17px}
 .top nav .pill{padding:0 12px;min-height:36px;font-size:14px}
@@ -482,7 +483,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="top" id="topbar">
     <a class="mark" href="#home" aria-label="The Dolcetta home"><img src="img/logo-light.webp" alt="The Dolcetta"></a>
-    <nav><a class="pill" href="#home">Home</a><a class="pill" href="#menu">Menu</a><a class="pill" href="#about">About</a><a class="pill" href="#party">Party hall</a><a class="pill" href="#reviews">Reviews</a><a class="pill" href="#contact">Visit us</a></nav>
+    <nav><a class="pill" href="#home">Home</a><a class="pill" href="#menu">Menu</a><a class="pill" href="#about">About</a><a class="pill" href="#party">Party hall</a><a class="pill" href="#reviews">Reviews</a><a class="pill" href="#track">My orders</a><a class="pill" href="#contact">Visit us</a></nav>
   </div>
 <div class="page" data-page="home">
 <header class="hero" id="top">
@@ -520,6 +521,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
     <a class="xcard" href="#order"><b>Order now</b><span>Pickup, dine-in or delivery in Pilani and BITS on WhatsApp</span></a>
     <a class="xcard" href="#party"><b>Party hall</b><span>Birthdays and small celebrations, decor and cake</span></a>
     <a class="xcard" href="#about"><b>About us</b><span>Our bake house, our story and our space</span></a>
+    <a class="xcard" href="#track"><b>My orders</b><span>Track your order with your mobile number and order number</span></a>
     <a class="xcard" href="#reviews"><b>Reviews</b><span>5.0 on Google. Tell us how we did</span></a>
     <a class="xcard" href="#contact"><b>Visit us</b><span>Nearest bus stand, Main Rajgarh Road. Open 9 AM to 11 PM</span></a>
   </div>
@@ -729,6 +731,14 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 <div class="pgh"><div class="wrap"><p class="crumb"><a href="#home">Home</a> · Your order</p><h1 id="stH">Order status</h1><p id="stSub"></p></div></div>
 <section class="band"><div class="wrap"><div class="stcard" id="stBody"></div></div></section>
 </div>
+<div class="page" data-page="track" hidden>
+<div class="pgh"><div class="wrap"><p class="crumb"><a href="#home">Home</a> · My orders</p><h1>My orders</h1><p>Enter the mobile number you ordered with and your order number (it starts with DLC-, you got it after ordering and on WhatsApp).</p></div></div>
+<section class="band"><div class="wrap"><div class="stcard">
+<form id="trForm" class="trform"><div><label for="trPhone">Mobile number</label><input id="trPhone" inputmode="numeric" maxlength="14" placeholder="10-digit mobile number" autocomplete="tel"></div>
+<div><label for="trId">Order number</label><input id="trId" placeholder="DLC-1512-3624" autocapitalize="characters" autocomplete="off"></div>
+<button class="btn" type="submit">Show my order</button><p class="err" id="trErr" role="status"></p></form>
+<div id="trOut"></div></div></div></section>
+</div>
 <div class="page" data-page="admin" hidden>
 <div class="pgh"><div class="wrap"><p class="crumb"><a href="#home">Home</a> · Shop</p><h1>Online orders</h1><p>Shop view. Prepare only orders marked PAID. <b id="adMode"></b></p></div></div>
 <section class="band"><div class="wrap"><div id="adList"></div></div></section>
@@ -752,7 +762,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 <footer id="visit"><div class="wrap" style="padding-block:28px">
   <div><img src="img/logo-light.webp" alt="The Dolcetta, A Bake House" style="width:130px;margin-bottom:8px"><p>A Bake House, Pilani. Good drinks, great vibes, sweet memories.</p></div>
   <div><p>Prices in ₹, taxes extra as applicable. All drinks are crafted fresh, so please allow a few extra minutes.</p>
-    <nav class="fnav" aria-label="Footer"><a href="#home">Home</a><a href="#menu">Menu</a><a href="#order">Order</a><a href="#about">About</a><a href="#party">Party hall</a><a href="#reviews">Rate us</a><a href="#contact">Visit us</a><a href="https://wa.me/message/ZEZ5UAC26GF3C1">WhatsApp</a><a href="https://www.instagram.com/thedolcetta/">Instagram</a></nav></div>
+    <nav class="fnav" aria-label="Footer"><a href="#home">Home</a><a href="#menu">Menu</a><a href="#order">Order</a><a href="#track">My orders</a><a href="#about">About</a><a href="#party">Party hall</a><a href="#reviews">Rate us</a><a href="#contact">Visit us</a><a href="https://wa.me/message/ZEZ5UAC26GF3C1">WhatsApp</a><a href="https://www.instagram.com/thedolcetta/">Instagram</a></nav></div>
   <p class="fine">© 2026 The Dolcetta – A Bake House, Pilani · Open daily 9 AM to 11 PM · 073001 82627 · <a href="#admin" id="adLink">Shop: online orders</a></p>
   <p class="fine"><a href="contact.html">Contact us</a> · <a href="terms.html">Terms &amp; Conditions</a> · <a href="privacy.html">Privacy Policy</a> · <a href="refund.html">Cancellation &amp; Refund</a> · <a href="shipping.html">Shipping &amp; Delivery</a></p>
 </div></footer>
@@ -952,7 +962,7 @@ $('#send').addEventListener('click',e=>{
     const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name.':$('#fPhone').value.replace(/\D/g,'').length<10?'Please add your 10-digit mobile number.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':'';
     if(err){$('#err').textContent=err;return}
     payOnline();return}
-  const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name so the shop knows whose order it is.':$('#fType').value==='out'&&!$('#fPhone').value.trim()?'Please add your phone number so we can call you about the cake order.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':PREPAID&&(UPI_ID||UPI_DEMO)&&!$('#fPaid').checked?`Please pay ${rupee(grand())} with your UPI app first, then tick "I have paid".`:PREPAID&&(UPI_ID||UPI_DEMO)&&$('#fUtr').value.trim()&&!/^\d{12}$/.test($('#fUtr').value.trim())?'UTR should be 12 digits (or leave it empty).':'';
+  const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name so the shop knows whose order it is.':$('#fType').value==='out'&&!$('#fPhone').value.trim()?'Please add your phone number so we can call you about the cake order.':$('#fPhone').value.replace(/\D/g,'').length<10?'Please add your 10-digit mobile number. You will use it to track your order.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':PREPAID&&(UPI_ID||UPI_DEMO)&&!$('#fPaid').checked?`Please pay ${rupee(grand())} with your UPI app first, then tick "I have paid".`:PREPAID&&(UPI_ID||UPI_DEMO)&&$('#fUtr').value.trim()&&!/^\d{12}$/.test($('#fUtr').value.trim())?'UTR should be 12 digits (or leave it empty).':'';
   $('#err').textContent=err;if(err){e.preventDefault();}
   else{$('#err').textContent=PREPAID&&(UPI_ID||UPI_DEMO)?'Opening WhatsApp… press send to place your paid order.':'Opening WhatsApp… press send there to place your order.';sentOrder();}
 });
@@ -1014,9 +1024,45 @@ function sentOrder(){
   const rec={id,at:Date.now(),status:PREPAID&&(UPI_ID||UPI_DEMO)?'SENT_PAID':'SENT',items:lines().map(l=>({n:label(l.it,l.sz),q:l.q,t:l.t})),sub:t,fee,total:t+fee,
     name:$('#fName').value.trim(),phone:$('#fPhone').value.replace(/\D/g,'').slice(-10),type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),wa:$('#send').href};
   ordersPut([rec,...ordersGet().filter(o=>o.id!==id)]);
+  try{fetch('/api/orders/create',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({ref:id,upiClaimed:rec.status==='SENT_PAID',items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:rec.name,phone:rec.phone}})}).catch(()=>{})}catch(e){}
   setTimeout(()=>{cart={};save();renderPicks();renderMenu();renderCart();try{localStorage.removeItem('dolcetta-oid')}catch(e){}
     $('#fPaid').checked=false;$('#pay').classList.remove('back');$('#err').textContent='';location.hash='sent/'+id},700);
 }
+
+
+/* My orders (tracking) */
+const STLABEL={PAYMENT_PENDING:'Waiting for payment',PLACED:'Order placed',PAID:'Paid online',CONFIRMED:'Confirmed by shop',PREPARING:'Being prepared',READY:'Ready for pickup',OUT_FOR_DELIVERY:'Out for delivery',DELIVERED:'Delivered',CANCELLED:'Cancelled',PAYMENT_FAILED:'Payment failed'};
+function trSteps(o){
+  const deliv=/Delivery|outside/i.test(o.type||''),flow=['PLACED','CONFIRMED','PREPARING',deliv?'OUT_FOR_DELIVERY':'READY','DELIVERED'];
+  if(o.status==='CANCELLED'||o.status==='PAYMENT_FAILED')return `<ol class="steps"><li class="done">${STLABEL[o.status]}</li></ol>`;
+  const cur=Math.max(0,flow.indexOf(o.status==='PAID'?'PLACED':o.status==='PAYMENT_PENDING'?'':o.status));
+  const at=s=>{const h=(o.history||[]).filter(x=>x.s===s).pop();return h?` <small>${new Date(h.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</small>`:''};
+  return `<ol class="steps">${flow.map((s,i)=>`<li class="${o.status!=='PAYMENT_PENDING'&&i<=cur?'done':''}">${s==='PLACED'&&o.paidOnline?'Order placed · Paid online':s==='DELIVERED'&&!deliv?'Picked up':STLABEL[s]}${at(s==='PLACED'&&o.paidOnline?'PAID':s)}</li>`).join('')}</ol>`;
+}
+function trCard(o,big){return `<div class="${big?'':'adrow'}"><span class="stbadge ${/CANCELLED|FAILED/.test(o.status)?'no':'ok'}">${STLABEL[o.status]||o.status}</span>
+  <h3 style="margin:12px 0 2px">Order ${o.id}</h3><p class="psm" style="margin:0">${new Date(o.at).toLocaleString('en-IN')} · ${o.type||''}${o.when?' · '+o.when:''}</p>
+  ${big?trSteps(o):''}<ul>${(o.items||[]).map(i=>`<li>${i.q} × ${i.n} · ${rupee(i.t)}</li>`).join('')}</ul><p><b>Total: ${rupee(o.total)}</b>${o.fee?` (incl. ${rupee(o.fee)} delivery)`:''}</p></div>`}
+let trTimer=0;
+async function trLoad(phone,id,quiet){
+  if(!quiet){$('#trErr').textContent='Looking up your order…';$('#trOut').innerHTML=''}
+  try{const r=await fetch('/api/orders/track',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone,id})});const d=await r.json().catch(()=>({}));
+    if(!r.ok){$('#trErr').textContent=d.error||'Could not find the order.';return}
+    try{localStorage.setItem('dlc-track',JSON.stringify({phone,id}))}catch(e){}
+    $('#trErr').textContent='';
+    $('#trOut').innerHTML=trCard(d.order,true)+`<div class="cta"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent('Hello The Dolcetta! About my order '+d.order.id)}">Ask on WhatsApp</a><a class="btn line" href="#menu">Order more</a></div>`+(d.others.length?`<h3 style="margin:22px 0 8px">Your other orders</h3>`+d.others.map(o=>trCard(o)).join(''):'')+`<p class="psm">This page refreshes by itself every minute.</p>`;
+    clearInterval(trTimer);trTimer=setInterval(()=>{if(curPage==='track')trLoad(phone,id,true);else clearInterval(trTimer)},60000);
+  }catch(e){$('#trErr').textContent='Could not reach the server. Please try again or ask us on WhatsApp.'}
+}
+function trInit(ref){
+  let [ ,ph,id]=ref.split('/');if(!ph){try{const t=JSON.parse(localStorage.getItem('dlc-track')||'null');if(t){ph=t.phone;id=t.id}}catch(e){}}
+  if(!ph){const last=ordersGet().find(o=>o.phone);if(last){ph=last.phone;id=last.id}}
+  if(ph)$('#trPhone').value=ph;if(id)$('#trId').value=id;
+  if(ph&&id)trLoad(ph,id);
+}
+$('#trForm').addEventListener('submit',e=>{e.preventDefault();const ph=$('#trPhone').value.replace(/\D/g,'').slice(-10),id=$('#trId').value.trim().toUpperCase();
+  if(ph.length!==10){$('#trErr').textContent='Please enter your 10-digit mobile number.';return}
+  if(!/^DLC-/.test(id)){$('#trErr').textContent='Please enter your order number. It starts with DLC-';return}
+  trLoad(ph,id)});
 
 /* demo gateway */
 let gwOrder=null;if(!online)$('#adLink').hidden=true;
@@ -1058,7 +1104,7 @@ function renderStatus(ref){
       ${o.fee?`<p>Delivery: ${rupee(o.fee)}</p>`:''}<p><b>Total: ${rupee(o.total)}</b></p>
       <p>${o.type} · ${o.when}${o.addr?`<br>${o.addr.replace(/</g,'&lt;')}`:''}</p>
       <p class="psm">Did WhatsApp not open, or you didn't press send? <a href="${o.wa}" target="_blank" rel="noopener">Send the order again</a></p>
-      <div class="cta"><a class="btn wa" target="_blank" rel="noopener" href="${tr}">Track order on WhatsApp</a><a class="btn line" href="#menu">Order more</a></div>`;
+      <div class="cta"><a class="btn" href="#track/${o.phone}/${o.id}">Track live status</a><a class="btn wa" target="_blank" rel="noopener" href="${tr}">Ask on WhatsApp</a><a class="btn line" href="#menu">Order more</a></div>`;
     return}
   const ok=o.status==='PAID';
   $('#stH').textContent=ok?'Order confirmed':'Payment failed';
@@ -1069,7 +1115,7 @@ function renderStatus(ref){
     <ul>${o.items.map(i=>`<li>${i.q} × ${i.n} · ${rupee(i.t)}</li>`).join('')}</ul>
     ${o.fee?`<p>Delivery: ${rupee(o.fee)}</p>`:''}<p><b>Total ${ok?'paid':''}: ${rupee(o.total)}</b></p>
     <p>${o.type} · ${o.when}${o.addr?`<br>${o.addr.replace(/</g,'&lt;')}`:''}</p>
-    <div class="cta">${ok?`<a class="btn wa" target="_blank" rel="noopener" href="${wa}">Track on WhatsApp</a><a class="btn line" href="#menu">Order more</a>`:`<a class="btn" href="#order">Try payment again</a><a class="btn line" href="#menu">Back to menu</a>`}</div>`;
+    <div class="cta">${ok?`<a class="btn" href="#track/${o.phone}/${o.id}">Track live status</a><a class="btn wa" target="_blank" rel="noopener" href="${wa}">Track on WhatsApp</a><a class="btn line" href="#menu">Order more</a>`:`<a class="btn" href="#order">Try payment again</a><a class="btn line" href="#menu">Back to menu</a>`}</div>`;
 }
 function renderAdmin(){
   const a=ordersGet();$('#adMode').textContent=PAY_ONLINE?'':'(Test mode: orders saved on this device only.)';
@@ -1077,17 +1123,18 @@ function renderAdmin(){
 }
 
 /* pages router */
-const PAGES=['home','menu','about','party','reviews','contact','status','admin'],ALIAS={'':'home',top:'home',order:'menu',visit:'contact'};
-const PTITLE={home:'The Dolcetta – A Bake House, Pilani',menu:'Menu · The Dolcetta',about:'About · The Dolcetta',party:'Party hall · The Dolcetta',reviews:'Reviews · The Dolcetta',contact:'Visit us · The Dolcetta'};
+const PAGES=['home','menu','about','party','reviews','contact','status','admin','track'],ALIAS={'':'home',top:'home',order:'menu',visit:'contact'};
+const PTITLE={track:'My orders · The Dolcetta',home:'The Dolcetta – A Bake House, Pilani',menu:'Menu · The Dolcetta',about:'About · The Dolcetta',party:'Party hall · The Dolcetta',reviews:'Reviews · The Dolcetta',contact:'Visit us · The Dolcetta'};
 let curPage='';
 function route(){
   const h=decodeURIComponent(location.hash.slice(1)).replace(/^\//,'');let pg=h in ALIAS?ALIAS[h]:h,target=null;
   let sref='';if(/^(paid|failed|sent)\//.test(h)){sref=h;pg='status'}
+  let tref='';if(/^track\//.test(h)){tref=h;pg='track'}
   if(!PAGES.includes(pg)){const el=h&&document.getElementById(h);const pe=el&&el.closest('[data-page]');pg=pe?pe.dataset.page:'home';if(pe)target=el}
   const changed=pg!==curPage;curPage=pg;
   document.querySelectorAll('[data-page]').forEach(p=>{p.hidden=p.dataset.page!==pg});
   document.querySelectorAll('#topbar nav a,.fnav a').forEach(a=>{const t=a.getAttribute('href').slice(1);if((ALIAS[t]||t)===pg&&t!=='order')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  document.title=PTITLE[pg]||'The Dolcetta';if(pg==='status')setTimeout(()=>renderStatus(sref));if(pg==='admin')setTimeout(renderAdmin);
+  document.title=PTITLE[pg]||'The Dolcetta';if(pg==='status')setTimeout(()=>renderStatus(sref));if(pg==='admin')setTimeout(renderAdmin);if(pg==='track')setTimeout(()=>trInit(tref));
   if(changed){const pe=document.querySelector(`[data-page="${pg}"]`);pe.style.animation='none';pe.offsetHeight;pe.style.animation=''}
   if(target&&PAGES.indexOf(h)<0&&!(h in ALIAS))requestAnimationFrame(()=>target.scrollIntoView());else window.scrollTo(0,0);
   $('#order').classList.remove('open');

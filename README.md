@@ -18,3 +18,11 @@ Without keys the site keeps the direct UPI + WhatsApp checkout.
 Flow: `/api/rzp/order` prices the cart from `lib/menu.js` (browser prices are never trusted) and creates a Razorpay order with the customer details in its notes → Razorpay Checkout popup → `/api/rzp/verify` checks the signature and that Razorpay reports the payment captured for the exact amount → customer sees "Order confirmed" and can send it on WhatsApp. Every paid order is also in the Razorpay dashboard with name, phone, items and address.
 
 After any price change in `index.html`, run `npm run menu` so the server charges the same prices. `npm test` runs offline tests.
+
+## My orders (customer tracking) and shop page
+
+Needs order storage: Vercel → project → **Storage** → **Upstash Redis** (free) → Create → Connect to this project. Vercel adds `KV_REST_API_URL` / `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`) by itself.
+Also add env var `ADMIN_KEY` (any long password). Redeploy.
+
+- Customers: website → **My orders**: mobile number + order number (DLC-...) shows live status.
+- Shop: open **/shop.html**, enter ADMIN_KEY, tap Confirmed / Preparing / Ready / Out for delivery / Delivered. Customers see it within a minute.

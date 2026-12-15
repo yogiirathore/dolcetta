@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light">
+<meta name="robots" content="noindex"><title>Shop orders · The Dolcetta</title><link rel="icon" href="img/logo.webp">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fbf3f0;color:#3a2622}
+header{background:#3b211b;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:2}header img{width:44px}header b{font-size:18px}
+header .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+button,select,input{font:inherit}button{cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:14px}
+.login{max-width:360px;margin:60px auto;background:#fff;padding:22px;border-radius:16px;border:1px solid #ead8d1}
+.login input{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid #d9c3bb;margin:8px 0}
+.b{min-height:42px;padding:0 16px;border:0;border-radius:99px;background:#b3233a;color:#fff;font-weight:600}.b.g{background:#fff;color:#3b211b;border:1px solid #d9c3bb}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{border:1px solid #d9c3bb;background:#fff;border-radius:99px;padding:6px 12px}.tabs button.on{background:#3b211b;color:#fff}
+.o{background:#fff;border:1px solid #ead8d1;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.o h3{margin:0;font-size:17px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.o .m{color:#7a5a50;font-size:14px}
+.s{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:#eee}
+.s.PAID,.s.PLACED{background:#fff3cd;color:#7a5200}.s.CONFIRMED,.s.PREPARING{background:#e0ecff;color:#1d4ed8}.s.READY,.s.OUT_FOR_DELIVERY{background:#ede4ff;color:#6d28d9}.s.DELIVERED{background:#e3f6e8;color:#1c7a3c}.s.CANCELLED,.s.PAYMENT_FAILED{background:#fde4e4;color:#a11b2b}.s.PAYMENT_PENDING{background:#eee;color:#666}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.acts button{border:1px solid #d9c3bb;background:#fbf3f0;border-radius:10px;padding:6px 10px;font-size:14px}
+.acts a{font-size:14px}ul{margin:6px 0;padding-left:18px}.err{color:#a11b2b}
+</style></head><body>
+<header><img src="img/logo-light.webp" alt=""><b>Shop orders</b><div class="r"><button class="b g" id="ref" hidden>Refresh</button><button class="b g" id="out" hidden>Log out</button></div></header>
+<div class="login" id="login"><b>Shop password</b><p style="margin:4px 0;color:#7a5a50;font-size:14px">The ADMIN_KEY you set in Vercel.</p><input id="key" type="password" autocomplete="current-password"><button class="b" id="go">Open orders</button><p class="err" id="lerr"></p></div>
+<div class="wrap" id="app" hidden><div class="tabs" id="tabs"></div><div id="list"></div><p class="m" style="color:#7a5a50">Updates every 30 seconds. Customers see the new status on "My orders".</p></div>
+<script>
+const $=s=>document.querySelector(s);const rupee=n=>'₹'+Number(n).toLocaleString('en-IN');
+const L={PAYMENT_PENDING:'Waiting for payment',PLACED:'New (WhatsApp)',PAID:'New · Paid online',CONFIRMED:'Confirmed',PREPARING:'Preparing',READY:'Ready for pickup',OUT_FOR_DELIVERY:'Out for delivery',DELIVERED:'Delivered / picked up',CANCELLED:'Cancelled',PAYMENT_FAILED:'Payment failed'};
+const NEXT=['CONFIRMED','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'];
+let key='';try{key=localStorage.getItem('dlc-admin')||''}catch(e){}
+let orders=[],tab='active';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(m,b){const r=await fetch('/api/orders/admin',{method:m,headers:{'x-admin-key':key,'content-type':'application/json'},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d}
+async function load(){try{const d=await api('GET');orders=d.orders;$('#login').hidden=true;$('#app').hidden=false;$('#ref').hidden=$('#out').hidden=false;render()}catch(e){$('#lerr').textContent=e.message==='Wrong password'?'Wrong password':'Could not load: '+e.message;$('#login').hidden=false;$('#app').hidden=true}}
+function render(){
+  const act=o=>!/DELIVERED|CANCELLED|PAYMENT_FAILED|PAYMENT_PENDING/.test(o.status);
+  const T={active:['Active',orders.filter(act)],done:['Done',orders.filter(o=>/DELIVERED|CANCELLED/.test(o.status))],all:['All',orders]};
+  $('#tabs').innerHTML=Object.entries(T).map(([k,[n,a]])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n} (${a.length})</button>`).join('');
+  const a=T[tab][1];
+  $('#list').innerHTML=a.length?a.map(o=>`<div class="o"><h3>${o.id} <span class="s ${o.status}">${L[o.status]||o.status}</span>${o.upiClaimed?'<span class="s PLACED">Customer says paid by UPI: check PhonePe</span>':''}</h3>
+   <div class="m">${new Date(o.at).toLocaleString('en-IN')} · ${esc(o.typeLabel)} · ${esc(o.when)}</div>
+   <div><b>${esc(o.name)}</b> · <a href="tel:+91${o.phone}">${o.phone}</a> · <a href="https://wa.me/91${o.phone}" target="_blank">WhatsApp</a>${o.address?` · ${esc(o.address)}`:''}</div>
+   <ul>${o.lines.map(l=>`<li>${l.q} × ${esc(l.n)} · ${rupee(l.t)}</li>`).join('')}</ul>
+   <div><b>Total ${rupee(o.grand)}</b>${o.fee?` (incl. ${rupee(o.fee)} delivery)`:''}${o.paymentId?` · Razorpay ${esc(o.paymentId)}`:''}${o.note?`<br>Note: ${esc(o.note)}`:''}</div>
+   <div class="acts">${NEXT.filter(s=>s!==o.status&&!(s==='OUT_FOR_DELIVERY'&&!/Delivery|outside/.test(o.typeLabel))&&!(s==='READY'&&/Delivery|outside/.test(o.typeLabel))).map(s=>`<button data-id="${o.id}" data-s="${s}">${L[s]}</button>`).join('')}</div></div>`).join(''):'<p>No orders here.</p>';
+}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;render();return}
+  const b=e.target.closest('[data-s]');if(b){if(b.dataset.s==='CANCELLED'&&!confirm('Cancel order '+b.dataset.id+'?'))return;b.disabled=true;try{await api('POST',{id:b.dataset.id,status:b.dataset.s});await load()}catch(x){alert('Could not update: '+x.message);b.disabled=false}}});
+$('#go').onclick=()=>{key=$('#key').value.trim();try{localStorage.setItem('dlc-admin',key)}catch(e){}load()};
+$('#key').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
+$('#ref').onclick=load;$('#out').onclick=()=>{try{localStorage.removeItem('dlc-admin')}catch(e){}key='';location.reload()};
+if(key)load();setInterval(()=>{if(key&&!$('#app').hidden)load()},30000);
+</script></body></html>
