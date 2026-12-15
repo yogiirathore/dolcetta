@@ -36,3 +36,7 @@ Every new order (WhatsApp orders and paid Razorpay orders) is emailed to the sho
 
 ## Customer updates
 Checkout has an optional email field. When `RESEND_API_KEY` is set, the customer gets an email when the order is placed/paid and on every status change in shop.html. shop.html also opens WhatsApp with a ready update message for the customer on each status change (tick box at the top; free, staff presses Send).
+
+## Shop CRM (thedolcetta.com/crm)
+Login with username + password from the Vercel env var `CRM_USERS`, e.g. `owner:SomeStrongPass,staff:OtherPass` (comma separated). Redeploy after changing. Sessions last 30 days; changing a password logs that person out. `/shop.html` redirects here.
+Shows sales summary, all orders (search, status/date/source filters), order details with status buttons (customer email + WhatsApp update), staff notes, customers with order history, and party hall / event stall enquiries.

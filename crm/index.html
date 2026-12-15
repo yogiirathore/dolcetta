@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="only light">
+<meta name="robots" content="noindex,nofollow"><title>Dolcetta CRM</title><link rel="icon" href="../img/logo.webp">
+<meta name="theme-color" content="#3b211b"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--brown:#3b211b;--rose:#b3233a;--blush:#fbf3f0;--line:#ead8d1;--soft:#7a5a50;--gold:#c48a6a;--green:#1f8f4e}
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--blush);color:#33211d;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--rose)}
+header{background:var(--brown);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:40px}header b{font-size:17px;letter-spacing:.2px}header small{display:block;color:#e9cfc6;font-size:12px}
+header .r{margin-left:auto;display:flex;gap:6px}
+.hb{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid #6b4a40;background:transparent;color:#fff;font-size:14px}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+.login{max-width:380px;margin:8vh auto;background:#fff;padding:24px;border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(59,33,27,.08)}
+.login img{width:84px;display:block;margin:0 auto 6px}.login h1{text-align:center;font-size:20px;margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--soft);margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #d9c3bb;background:#fff}
+textarea{min-height:70px}
+.b{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:var(--rose);color:#fff;font-weight:600}.b.w{width:100%;margin-top:14px}
+.b.g{background:#fff;color:var(--brown);border:1px solid #d9c3bb}.b.wa{background:var(--green)}.b.sm{min-height:36px;padding:0 12px;font-size:14px}
+.err{color:#a11b2b;min-height:1.2em}.muted{color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.kpi span{font-size:12.5px;color:var(--soft);display:block}.kpi b{font-size:22px;display:block;margin-top:2px}.kpi small{color:var(--soft)}
+.kpi.alert{border-color:var(--rose);background:#fff6f6}
+.tabs{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;border:1px solid #d9c3bb;background:#fff;border-radius:99px;padding:8px 14px;font-weight:600}.tabs button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.tabs i{font-style:normal;background:var(--rose);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-left:4px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.bar input{flex:1 1 220px}.bar select{flex:0 1 170px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}.chips button{flex:none;border:1px solid #d9c3bb;background:#fff;border-radius:99px;padding:5px 12px;font-size:13.5px}.chips button.on{background:#f3d9d2;border-color:var(--gold);font-weight:600}
+.list{display:grid;gap:8px}
+.row{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;cursor:pointer;text-align:left;width:100%}
+.row:hover{border-color:var(--gold)}.row .t{font-weight:700}.row .p{font-weight:700;text-align:right}.row .m{font-size:13px;color:var(--soft)}
+.s{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#eee;white-space:nowrap}
+.s.PAID,.s.PLACED,.s.NEW{background:#fff3cd;color:#7a5200}.s.CONFIRMED,.s.PREPARING,.s.CONTACTED{background:#e0ecff;color:#1d4ed8}.s.READY,.s.OUT_FOR_DELIVERY{background:#ede4ff;color:#6d28d9}
+.s.DELIVERED,.s.BOOKED{background:#e3f6e8;color:#1c7a3c}.s.CANCELLED,.s.PAYMENT_FAILED,.s.CLOSED{background:#fde4e4;color:#a11b2b}.s.PAYMENT_PENDING{background:#eee;color:#555}.s.test{background:#a11b2b;color:#fff}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:6px;background:#f3e6e1;color:#6b4a40;margin-left:4px}
+.empty{background:#fff;border:1px dashed #d9c3bb;border-radius:14px;padding:22px;text-align:center;color:var(--soft)}
+/* drawer */
+.dim{position:fixed;inset:0;background:rgba(30,15,12,.45);z-index:10;display:flex;justify-content:flex-end}
+.dr{background:#fff;width:min(560px,100%);height:100%;overflow:auto;padding:0 0 30px;animation:sl .2s ease-out}
+@keyframes sl{from{transform:translateX(30px);opacity:.6}}
+.dr header{position:sticky;top:0}
+.sec{padding:12px 16px;border-bottom:1px solid #f1e4df}.sec h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+.items{width:100%;border-collapse:collapse}.items td{padding:4px 0;border-bottom:1px dashed #f0e2dd}.items td:last-child{text-align:right}
+.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{border:1px solid #d9c3bb;background:var(--blush);border-radius:10px;padding:8px 12px;font-weight:600}
+.acts button.cur{background:var(--brown);color:#fff}
+.tl{list-style:none;margin:0;padding:0}.tl li{padding:3px 0 3px 14px;border-left:2px solid #ead8d1;font-size:13.5px}
+.links{display:flex;gap:6px;flex-wrap:wrap}.links a{text-decoration:none}
+pre{white-space:pre-wrap;font:inherit;margin:0;background:var(--blush);padding:10px;border-radius:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:99px;z-index:20;font-size:14px}
+.set{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+@media (min-width:900px){.list{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div id="loginV" hidden><div class="login">
+  <img src="../img/logo.webp" alt="The Dolcetta"><h1>Dolcetta CRM</h1>
+  <form id="lf"><label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="none" required>
+  <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required>
+  <button class="b w" id="lb">Log in</button><p class="err" id="le"></p></form>
+</div></div>
+<div id="appV" hidden>
+<header><img src="../img/logo-light.webp" alt=""><div><b>Dolcetta CRM</b><small id="who"></small></div><div class="r"><button class="hb" id="rf">↻ Refresh</button><button class="hb" id="lo">Log out</button></div></header>
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</div></div>
+<div id="drawer"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rupee=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const L={PAYMENT_PENDING:'Waiting for payment',PLACED:'New (WhatsApp)',PAID:'New · Paid online',CONFIRMED:'Confirmed',PREPARING:'Preparing',READY:'Ready for pickup',OUT_FOR_DELIVERY:'Out for delivery',DELIVERED:'Delivered / picked up',CANCELLED:'Cancelled',PAYMENT_FAILED:'Payment failed'};
+const EL={NEW:'New',CONTACTED:'Contacted',BOOKED:'Booked',CLOSED:'Closed'};
+const CM={PLACED:'We have received your order. We will confirm it shortly.',PAID:'Payment received. Your order is confirmed.',CONFIRMED:'Your order is confirmed.',PREPARING:'Your order is being prepared.',READY:'Your order is ready for pickup at The Dolcetta, Nearest Bus Stand, Main Rajgarh Road, Pilani.',OUT_FOR_DELIVERY:'Your order is out for delivery and will reach you soon.',DELIVERED:'Your order has been delivered. Enjoy! Loved it? Rate us: https://maps.app.goo.gl/knKJwtKL2GEm1oda9',CANCELLED:'Your order has been cancelled. Please call us on 073001 82627 if you have any questions.'};
+const NEW=s=>s==='PLACED'||s==='PAID',DONE=s=>s==='DELIVERED'||s==='CANCELLED',DEAD=s=>s==='PAYMENT_FAILED'||s==='PAYMENT_PENDING';
+const isDel=o=>/Delivery|outside/i.test(o.typeLabel||'');
+const counts=o=>!o.test&&!DEAD(o.status)&&o.status!=='CANCELLED';
+const waUpd=o=>`https://wa.me/91${o.phone}?text=${encodeURIComponent(`Hello ${o.name}! The Dolcetta here.\n${CM[o.status]||''}\nOrder ${o.id}\nTrack: https://www.thedolcetta.com/#track/${o.phone}/${o.id}`)}`;
+const day=t=>new Date(t).toDateString(),fmt=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+let tok='',D={orders:[],enquiries:[]},tab='orders',flt={q:'',st:'active',when:'all',src:'all'},cq='',eflt='open',autoWa=true,known=null;
+try{tok=localStorage.getItem('dlc-crm')||'';autoWa=localStorage.getItem('dlc-autowa')!=='0'}catch(e){}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+async function api(m,b,auth=true){const h={'content-type':'application/json'};if(auth&&tok)h.authorization='Bearer '+tok;
+  const r=await fetch('../api/orders/admin',{method:m,headers:h,body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));
+  if(r.status===401&&auth){logout(d.error);throw new Error(d.error||'Log in again')}if(!r.ok)throw new Error(d.error||('Error '+r.status));return d}
+function logout(msg){tok='';try{localStorage.removeItem('dlc-crm')}catch(e){}$('#appV').hidden=true;$('#loginV').hidden=false;$('#le').textContent=msg&&msg!=='Please log in again'?msg:'';$('#drawer').innerHTML=''}
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lb').disabled=true;$('#le').textContent='';
+  try{const d=await api('POST',{action:'login',user:$('#lu').value,pass:$('#lp').value},false);tok=d.token;try{localStorage.setItem('dlc-crm',tok)}catch(x){}$('#lp').value='';await load()}
+  catch(x){$('#le').textContent=x.message}$('#lb').disabled=false});
+$('#lo').onclick=()=>logout();$('#rf').onclick=()=>load().then(()=>toast('Updated'));
+async function load(){
+  const d=await api('GET');D=d;$('#loginV').hidden=true;$('#appV').hidden=false;$('#who').textContent='Logged in as '+d.user;
+  const ids=new Set(d.orders.map(o=>o.id));
+  if(known){const fresh=d.orders.filter(o=>!known.has(o.id)&&NEW(o.status));if(fresh.length){beep();toast(`${fresh.length} new order${fresh.length>1?'s':''}!`);document.title='🔔 New order · Dolcetta CRM'}}
+  known=ids;render();
+}
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.2,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.15);o.start(c.currentTime+t);o.stop(c.currentTime+t+.16)})}catch(e){}}
+function kpis(){
+  const os=D.orders,now=Date.now(),today=day(now),mon=new Date().getMonth(),yr=new Date().getFullYear();
+  const tdy=os.filter(o=>day(o.at)===today&&counts(o)),mth=os.filter(o=>{const d=new Date(o.at);return d.getMonth()===mon&&d.getFullYear()===yr&&counts(o)});
+  const act=os.filter(o=>!DONE(o.status)&&!DEAD(o.status)),nw=os.filter(o=>NEW(o.status)),enq=D.enquiries.filter(e=>e.status==='NEW');
+  const sum=a=>a.reduce((s,o)=>s+(o.grand||0),0),paid=a=>sum(a.filter(o=>o.paymentId));
+  $('#kpis').innerHTML=`<div class="kpi ${nw.length?'alert':''}"><span>New orders</span><b>${nw.length}</b><small>need confirming</small></div>
+  <div class="kpi"><span>Active orders</span><b>${act.length}</b><small>not yet delivered</small></div>
+  <div class="kpi"><span>Today's sales</span><b>${rupee(sum(tdy))}</b><small>${tdy.length} orders · ${rupee(paid(tdy))} paid online</small></div>
+  <div class="kpi"><span>This month</span><b>${rupee(sum(mth))}</b><small>${mth.length} orders</small></div>
+  <div class="kpi ${enq.length?'alert':''}"><span>New enquiries</span><b>${enq.length}</b><small>party hall + stalls</small></div>`;
+}
+function render(){
+  kpis();const nEnq=D.enquiries.filter(e=>e.status==='NEW').length,nNew=D.orders.filter(o=>NEW(o.status)).length;
+  $('#tabs').innerHTML=[['orders','Orders',nNew],['customers','Customers',0],['enquiries','Enquiries',nEnq],['settings','Settings',0]].map(([k,n,c])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}${c?`<i>${c}</i>`:''}</button>`).join('');
+  ({orders:vOrders,customers:vCustomers,enquiries:vEnq,settings:vSettings})[tab]();
+}
+const ST_F={active:['Active',o=>!DONE(o.status)&&!DEAD(o.status)],new:['New',o=>NEW(o.status)],prep:['Confirmed / preparing',o=>o.status==='CONFIRMED'||o.status==='PREPARING'],ready:['Ready / out',o=>o.status==='READY'||o.status==='OUT_FOR_DELIVERY'],done:['Delivered',o=>o.status==='DELIVERED'],cancelled:['Cancelled',o=>o.status==='CANCELLED'],unpaid:['Unpaid / failed',o=>DEAD(o.status)],all:['All',()=>true]};
+function filtered(){const q=flt.q.trim().toLowerCase(),now=Date.now();
+  return D.orders.filter(o=>ST_F[flt.st][1](o)).filter(o=>flt.when==='all'||(flt.when==='today'?day(o.at)===day(now):now-o.at<(flt.when==='7'?7:30)*864e5))
+   .filter(o=>flt.src==='all'||(flt.src==='online'?!!o.paymentId||o.channel==='razorpay':o.channel!=='razorpay'))
+   .filter(o=>!q||[o.id,o.name,o.phone,o.email,o.address].join(' ').toLowerCase().includes(q))}
+function oRow(o){return `<button class="row" data-o="${esc(o.id)}"><span class="t">${esc(o.name)} <span class="muted" style="font-weight:400">· ${esc(o.id)}</span></span><span class="p">${rupee(o.grand)}</span>
+  <span class="m">${fmt(o.at)} · ${esc(o.typeLabel||'')}${o.paymentId?'<span class="tag">Paid online</span>':o.channel==='razorpay'?'':'<span class="tag">WhatsApp</span>'}${o.test?'<span class="s test">TEST</span>':''}</span><span><span class="s ${o.status}">${L[o.status]||o.status}</span></span></button>`}
+function vOrders(){const a=filtered(),tot=a.filter(counts).reduce((s,o)=>s+(o.grand||0),0);
+  $('#view').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="Search name, phone, order no." value="${esc(flt.q)}">
+  <select id="when"><option value="all">Any date</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
+  <select id="src"><option value="all">All orders</option><option value="online">Paid online</option><option value="wa">WhatsApp orders</option></select></div>
+  <div class="chips">${Object.entries(ST_F).map(([k,[n,f]])=>`<button data-st="${k}" class="${flt.st===k?'on':''}">${n} (${D.orders.filter(f).length})</button>`).join('')}</div>
+  <p class="muted" style="margin:0 0 8px">${a.length} orders${a.length?` · ${rupee(tot)}`:''}</p>
+  <div class="list">${a.map(oRow).join('')||'<div class="empty">No orders here.</div>'}</div>`;
+  $('#when').value=flt.when;$('#src').value=flt.src;
+}
+function custs(){const m=new Map();D.orders.forEach(o=>{if(!o.phone)return;const c=m.get(o.phone)||{phone:o.phone,name:o.name,email:'',orders:[],spent:0,last:0};c.orders.push(o);if(o.at>c.last){c.last=o.at;c.name=o.name}if(o.email)c.email=o.email;if(counts(o))c.spent+=o.grand||0;m.set(o.phone,c)});return [...m.values()].sort((a,b)=>b.last-a.last)}
+function vCustomers(){const q=cq.trim().toLowerCase(),a=custs().filter(c=>!q||[c.name,c.phone,c.email].join(' ').toLowerCase().includes(q));
+  $('#view').innerHTML=`<div class="bar"><input id="cq" type="search" placeholder="Search customer name, phone, email" value="${esc(cq)}"></div><p class="muted" style="margin:0 0 8px">${a.length} customers</p>
+  <div class="list">${a.map(c=>`<button class="row" data-c="${c.phone}"><span class="t">${esc(c.name)}</span><span class="p">${rupee(c.spent)}</span><span class="m">${c.phone}${c.email?' · '+esc(c.email):''} · last order ${fmt(c.last)}</span><span class="m" style="text-align:right">${c.orders.length} order${c.orders.length>1?'s':''}</span></button>`).join('')||'<div class="empty">No customers yet.</div>'}</div>`}
+const EF={open:['Open',e=>e.status!=='CLOSED'&&e.status!=='BOOKED'],booked:['Booked',e=>e.status==='BOOKED'],closed:['Closed',e=>e.status==='CLOSED'],all:['All',()=>true]};
+function vEnq(){const a=D.enquiries.filter(EF[eflt][1]);
+  $('#view').innerHTML=`<div class="chips">${Object.entries(EF).map(([k,[n,f]])=>`<button data-ef="${k}" class="${eflt===k?'on':''}">${n} (${D.enquiries.filter(f).length})</button>`).join('')}</div>
+  <div class="list">${a.map(e=>`<button class="row" data-e="${esc(e.id)}"><span class="t">${esc(e.name)} <span class="tag">${e.kind==='stall'?'Event stall':'Party hall'}</span></span><span><span class="s ${e.status}">${EL[e.status]||e.status}</span></span>
+   <span class="m">${fmt(e.at)} · ${e.phone} · via ${e.via}</span><span></span><span class="m" style="grid-column:1/-1">${esc((e.text.match(/(Event|Occasion): .*/)||[''])[0])} ${esc((e.text.match(/Date: .*/)||[''])[0])}</span></button>`).join('')||'<div class="empty">No enquiries here. Party hall and event stall enquiries from the website show up here.</div>'}</div>`}
+function vSettings(){$('#view').innerHTML=`<div class="set"><b>Customer updates on WhatsApp</b><label style="display:flex;gap:8px;align-items:center;color:inherit;font-size:15px"><input type="checkbox" id="autowa" style="width:auto;min-height:0" ${autoWa?'checked':''}> When I change an order status, open WhatsApp with the update ready for the customer</label><p class="muted" style="margin:6px 0 0">You just press Send in WhatsApp. Customers who gave an email also get an automatic email${D.mail?'':' (email is not set up yet)'}.</p></div>
+  <div class="set"><b>Order emails</b><p class="muted" style="margin:4px 0 8px">${D.mail?`Every new order is emailed to ${esc(D.orderEmailTo||'the shop')}.`:'Not set up yet.'}</p><button class="b sm g" id="tmail">Send test email</button> <span id="tmres" class="muted"></span></div>
+  <div class="set"><b>Logins</b><p class="muted" style="margin:4px 0 0">Usernames and passwords are set by the owner in Vercel → Settings → Environment Variables → <code>CRM_USERS</code> (format <code>name:password,name2:password2</code>), then Redeploy. Changing a password logs that person out everywhere.</p></div>
+  <div class="set"><b>Links</b><p style="margin:4px 0 0"><a href="../" target="_blank">Open website</a> · <a href="../#menu" target="_blank">Menu</a> · <a href="../api/health" target="_blank">System check</a></p></div>`}
+function oDrawer(id){const o=D.orders.find(x=>x.id===id);if(!o)return;
+  const nexts=['CONFIRMED','PREPARING',isDel(o)?'OUT_FOR_DELIVERY':'READY','DELIVERED','CANCELLED'];
+  const hist=(o.history||[]).map(h=>`<li><b>${L[h.s]||h.s}</b> · ${fmt(h.at)}${h.by&&h.by!=='customer'?' · by '+esc(h.by):''}</li>`).join('');
+  const others=D.orders.filter(x=>x.phone===o.phone&&x.id!==o.id).length;
+  $('#drawer').innerHTML=`<div class="dim" data-close="1"><div class="dr" role="dialog" aria-label="Order ${esc(o.id)}">
+  <header><div><b>${esc(o.id)}</b><small>${fmt(o.at)} · ${esc(o.typeLabel||'')}</small></div><div class="r"><button class="hb" data-close="1">✕ Close</button></div></header>
+  <div class="sec"><span class="s ${o.status}">${L[o.status]||o.status}</span> ${o.paymentId?`<span class="tag">Paid online · ${esc(o.paymentId)}</span>`:`<span class="tag">${o.channel==='razorpay'?'Online, not paid':'WhatsApp order · collect payment'}</span>`} ${o.test?'<span class="s test">TEST payment, no real money. Do not prepare</span>':''}</div>
+  <div class="sec"><h4>Change status</h4><div class="acts">${nexts.map(s=>`<button data-set="${s}" class="${o.status===s?'cur':''}">${L[s]}</button>`).join('')}</div>
+   <p class="muted" style="margin:8px 0 0;font-size:13px">${autoWa?'WhatsApp opens with the update for the customer.':'Auto WhatsApp is off (Settings).'}${o.email&&D.mail?' Email goes automatically to '+esc(o.email)+'.':''}</p>
+   ${CM[o.status]?`<p style="margin:8px 0 0"><a class="b sm wa" style="display:inline-flex;align-items:center;text-decoration:none" href="${waUpd(o)}" target="_blank" rel="noopener">Send current status on WhatsApp</a></p>`:''}</div>
+  <div class="sec"><h4>Customer</h4><b>${esc(o.name)}</b>${others?` <a href="#" data-c="${o.phone}">· ${others} other order${others>1?'s':''}</a>`:''}<br>${o.phone}${o.email?' · '+esc(o.email):''}${o.address?`<br>📍 ${esc(o.address)}`:''}
+   <div class="links" style="margin-top:8px"><a class="b sm g" style="display:inline-flex;align-items:center" href="tel:+91${o.phone}">Call</a><a class="b sm wa" style="display:inline-flex;align-items:center" href="https://wa.me/91${o.phone}" target="_blank" rel="noopener">WhatsApp</a>${o.email?`<a class="b sm g" style="display:inline-flex;align-items:center" href="mailto:${esc(o.email)}">Email</a>`:''}${o.address?`<a class="b sm g" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address+', Pilani')}">Map</a>`:''}</div></div>
+  <div class="sec"><h4>Items · ${esc(o.when||'')}</h4><table class="items">${(o.lines||[]).map(l=>`<tr><td>${l.q} × ${esc(l.n)}</td><td>${rupee(l.t)}</td></tr>`).join('')}${o.fee?`<tr><td>Delivery</td><td>${rupee(o.fee)}</td></tr>`:''}<tr><td><b>Total</b></td><td><b>${rupee(o.grand)}</b></td></tr></table>${o.note?`<p style="margin:8px 0 0"><b>Customer note:</b> ${esc(o.note)}</p>`:''}</div>
+  <div class="sec"><h4>Staff note (only shop sees this)</h4><textarea id="snote" placeholder="e.g. paid cash, delivered by Ramesh">${esc(o.staffNote||'')}</textarea><button class="b sm g" data-note="1" style="margin-top:6px">Save note</button></div>
+  <div class="sec"><h4>History</h4><ul class="tl">${hist||'<li>—</li>'}</ul></div></div></div>`;
+  $('#drawer').dataset.id=o.id;$('#drawer').dataset.k='o';
+}
+function cDrawer(ph){const c=custs().find(x=>x.phone===ph);if(!c)return;
+  $('#drawer').innerHTML=`<div class="dim" data-close="1"><div class="dr"><header><div><b>${esc(c.name)}</b><small>${c.phone}${c.email?' · '+esc(c.email):''}</small></div><div class="r"><button class="hb" data-close="1">✕ Close</button></div></header>
+  <div class="sec"><b>${c.orders.length}</b> orders · <b>${rupee(c.spent)}</b> spent · last ${fmt(c.last)}<div class="links" style="margin-top:8px"><a class="b sm g" style="display:inline-flex;align-items:center" href="tel:+91${c.phone}">Call</a><a class="b sm wa" style="display:inline-flex;align-items:center" href="https://wa.me/91${c.phone}" target="_blank" rel="noopener">WhatsApp</a></div></div>
+  <div class="sec"><h4>Orders</h4><div class="list" style="grid-template-columns:1fr">${c.orders.map(oRow).join('')}</div></div></div></div>`;$('#drawer').dataset.k='c'}
+function eDrawer(id){const e=D.enquiries.find(x=>x.id===id);if(!e)return;
+  $('#drawer').innerHTML=`<div class="dim" data-close="1"><div class="dr"><header><div><b>${e.kind==='stall'?'Event stall':'Party hall'} enquiry</b><small>${fmt(e.at)} · via ${e.via}</small></div><div class="r"><button class="hb" data-close="1">✕ Close</button></div></header>
+  <div class="sec"><h4>Status</h4><div class="acts">${Object.keys(EL).map(s=>`<button data-eset="${s}" class="${e.status===s?'cur':''}">${EL[s]}</button>`).join('')}</div></div>
+  <div class="sec"><h4>Contact</h4><b>${esc(e.name)}</b> · ${e.phone}<div class="links" style="margin-top:8px"><a class="b sm g" style="display:inline-flex;align-items:center" href="tel:+91${e.phone}">Call</a><a class="b sm wa" style="display:inline-flex;align-items:center" href="https://wa.me/91${e.phone}" target="_blank" rel="noopener">WhatsApp</a></div></div>
+  <div class="sec"><h4>Enquiry</h4><pre>${esc(e.text)}</pre></div>
+  <div class="sec"><h4>History</h4><ul class="tl">${(e.history||[]).map(h=>`<li><b>${EL[h.s]||h.s}</b> · ${fmt(h.at)}${h.by&&h.by!=='customer'?' · by '+esc(h.by):''}</li>`).join('')}</ul></div></div></div>`;$('#drawer').dataset.id=e.id;$('#drawer').dataset.k='e'}
+document.addEventListener('click',async ev=>{const t=ev.target;
+  if(t.closest('[data-close]')&&(t.dataset.close||t.closest('button[data-close]'))&&(t===t.closest('[data-close]')||t.closest('button[data-close]'))){$('#drawer').innerHTML='';document.title='Dolcetta CRM';return}
+  const tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;render();return}
+  const st=t.closest('[data-st]');if(st){flt.st=st.dataset.st;vOrders();return}
+  const ef=t.closest('[data-ef]');if(ef){eflt=ef.dataset.ef;vEnq();return}
+  const ro=t.closest('[data-o]');if(ro){oDrawer(ro.dataset.o);return}
+  const rc=t.closest('[data-c]');if(rc){ev.preventDefault();cDrawer(rc.dataset.c);return}
+  const re=t.closest('[data-e]');if(re){eDrawer(re.dataset.e);return}
+  const ss=t.closest('[data-set]');if(ss){const id=$('#drawer').dataset.id,s=ss.dataset.set;if(s==='CANCELLED'&&!confirm('Cancel order '+id+'?'))return;
+    const w=autoWa&&CM[s]?window.open('about:blank','_blank'):null;ss.disabled=true;
+    try{const r=await api('POST',{id,status:s});const i=D.orders.findIndex(x=>x.id===id);D.orders[i]=r.order;if(w)w.location.href=waUpd(r.order);toast(`${L[s]}${r.emailed?' · email sent':''}`);render();oDrawer(id)}
+    catch(x){if(w)w.close();toast('Could not update: '+x.message);ss.disabled=false}return}
+  const es=t.closest('[data-eset]');if(es){const id=$('#drawer').dataset.id;try{const r=await api('POST',{action:'enq',id,status:es.dataset.eset});const i=D.enquiries.findIndex(x=>x.id===id);D.enquiries[i]=r.enquiry;render();eDrawer(id);toast('Saved')}catch(x){toast(x.message)}return}
+  if(t.closest('[data-note]')){const id=$('#drawer').dataset.id;try{const r=await api('POST',{action:'note',id,note:$('#snote').value});const i=D.orders.findIndex(x=>x.id===id);D.orders[i]=r.order;toast('Note saved')}catch(x){toast(x.message)}return}
+  if(t.id==='tmail'){$('#tmres').textContent='Sending…';try{const d=await api('POST',{action:'testmail'});$('#tmres').textContent=d.ok?`Sent to ${d.to}. Check inbox and spam.`:'Not sent: '+d.error}catch(x){$('#tmres').textContent=x.message}}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){flt.q=e.target.value;const p=e.target.selectionStart;vOrders();const q=$('#q');q.focus();q.setSelectionRange(p,p)}if(e.target.id==='cq'){cq=e.target.value;const p=e.target.selectionStart;vCustomers();const q=$('#cq');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{if(e.target.id==='when'){flt.when=e.target.value;vOrders()}if(e.target.id==='src'){flt.src=e.target.value;vOrders()}if(e.target.id==='autowa'){autoWa=e.target.checked;try{localStorage.setItem('dlc-autowa',autoWa?'1':'0')}catch(x){}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').innerHTML=''});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)document.title='Dolcetta CRM'});
+if(tok)load().catch(()=>{});else logout();
+setInterval(()=>{if(tok&&!$('#appV').hidden&&!$('#drawer').innerHTML)load().catch(()=>{})},30000);
+</script></body></html>

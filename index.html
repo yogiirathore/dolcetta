@@ -1229,9 +1229,10 @@ function pmsg(){
   if(v('pNote'))m+=`\nNotes: ${v('pNote')}`;
   return m+`\n\nPlease call me to discuss arrangements and pricing.`;
 }
+const saveEnq=(type,name,phone,text,via)=>{try{fetch('/api/orders/create',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({kind:'enquiry',type,name,phone,text,via})}).catch(()=>{})}catch(e){}};
 const pupd=()=>{$('#psend').href=`https://wa.me/${WA}?text=${encodeURIComponent(pmsg())}`};
 $('#pform').addEventListener('input',pupd);$('#pform').addEventListener('change',pupd);$('#pform').addEventListener('submit',e=>e.preventDefault());
-$('#psend').addEventListener('click',e=>{const err=!$('#pName').value.trim()?'Please add your name.':!$('#pPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#perr').textContent=err||'Opening WhatsApp… press send there to share your enquiry.';if(err)e.preventDefault()});
+$('#psend').addEventListener('click',e=>{const err=!$('#pName').value.trim()?'Please add your name.':!$('#pPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#perr').textContent=err||'Opening WhatsApp… press send there to share your enquiry.';if(err)e.preventDefault();else saveEnq('party',$('#pName').value,$('#pPhone').value,pmsg(),'whatsapp')});
 pupd();
 
 /* stall enquiry */
@@ -1251,8 +1252,8 @@ function smsg(){
 }
 const supd=()=>{$('#ssend').href=`https://wa.me/${WA}?text=${encodeURIComponent(smsg())}`;$('#smail').href=`mailto:support@thedolcetta.com?subject=${encodeURIComponent('Stall enquiry: '+$('#sType').value+($('#sName').value.trim()?' - '+$('#sName').value.trim():''))}&body=${encodeURIComponent(smsg())}`};
 $('#sform').addEventListener('input',supd);$('#sform').addEventListener('change',supd);$('#sform').addEventListener('submit',e=>e.preventDefault());
-$('#smail').addEventListener('click',e=>{const err=!$('#sName').value.trim()?'Please add your name.':!$('#sPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#serr').textContent=err||'Opening your email app… press send there.';if(err)e.preventDefault()});
-$('#ssend').addEventListener('click',e=>{const err=!$('#sName').value.trim()?'Please add your name.':!$('#sPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#serr').textContent=err||'Opening WhatsApp… press send there to share your enquiry.';if(err)e.preventDefault()});
+$('#smail').addEventListener('click',e=>{const err=!$('#sName').value.trim()?'Please add your name.':!$('#sPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#serr').textContent=err||'Opening your email app… press send there.';if(err)e.preventDefault();else saveEnq('stall',$('#sName').value,$('#sPhone').value,smsg(),'email')});
+$('#ssend').addEventListener('click',e=>{const err=!$('#sName').value.trim()?'Please add your name.':!$('#sPhone').value.trim()?'Please add a phone number so we can call you back.':'';$('#serr').textContent=err||'Opening WhatsApp… press send there to share your enquiry.';if(err)e.preventDefault();else saveEnq('stall',$('#sName').value,$('#sPhone').value,smsg(),'whatsapp')});
 supd();
 
 /* item viewer: angles + 360 */
