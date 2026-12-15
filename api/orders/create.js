@@ -1,5 +1,5 @@
 // POST: saves a WhatsApp/UPI order so the customer can track it and the shop can update its status.
-import { json, notify, orderText } from '../../lib/shop.js';
+import { json, notify, orderText, mailCustomer } from '../../lib/shop.js';
 import { storeReady, getOrder, putOrder } from '../../lib/store.js';
 import { buildOrder } from '../../lib/neworder.js';
 export async function POST(req) {
@@ -12,5 +12,6 @@ export async function POST(req) {
   else if (old) return json({ ok: true, id: old.id });
   await putOrder(o, true);
   await notify(process.env, `New WhatsApp order ${o.id} · ₹${o.grand} · ${o.name}`, orderText(o, 'NEW ORDER (sent on WhatsApp)'));
+  await mailCustomer(process.env, o);
   return json({ ok: true, id: o.id });
 }

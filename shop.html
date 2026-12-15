@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex"><title>Shop orders · The Dolcetta</title><link rel="icon" href="img/logo.webp">
 <style>
+.wbtn{display:inline-block;background:#1f8f4e;color:#fff;border-radius:99px;padding:8px 14px;text-decoration:none;font-weight:600;font-size:14px}
+.autowa{font-size:14px;margin:6px 0 10px;display:flex;gap:6px;align-items:center}
 *{box-sizing:border-box}body{margin:0;font:15.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fbf3f0;color:#3a2622}
 header{background:#3b211b;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:2}header img{width:44px}header b{font-size:18px}
 header .r{margin-left:auto;display:flex;gap:8px;align-items:center}
@@ -20,16 +22,18 @@ button,select,input{font:inherit}button{cursor:pointer}
 </style></head><body>
 <header><img src="img/logo-light.webp" alt=""><b>Shop orders</b><div class="r"><button class="b g" id="ref" hidden>Refresh</button><button class="b g" id="out" hidden>Log out</button></div></header>
 <div class="login" id="login"><b>Shop password</b><p style="margin:4px 0;color:#7a5a50;font-size:14px">The ADMIN_KEY you set in Vercel.</p><input id="key" type="password" autocomplete="current-password"><button class="b" id="go">Open orders</button><p class="err" id="lerr"></p></div>
-<div class="wrap" id="app" hidden><div class="tabs" id="tabs"></div><div id="list"></div><p class="m" style="color:#7a5a50">Updates every 30 seconds. Customers see the new status on "My orders".</p></div>
+<div class="wrap" id="app" hidden><label class="autowa"><input type="checkbox" id="autowa" checked> When I change a status, open WhatsApp with the update for the customer</label><div class="tabs" id="tabs"></div><div id="list"></div><p class="m" style="color:#7a5a50">Updates every 30 seconds. Customers see the new status on "My orders".</p></div>
 <script>
 const $=s=>document.querySelector(s);const rupee=n=>'₹'+Number(n).toLocaleString('en-IN');
 const L={PAYMENT_PENDING:'Waiting for payment',PLACED:'New (WhatsApp)',PAID:'New · Paid online',CONFIRMED:'Confirmed',PREPARING:'Preparing',READY:'Ready for pickup',OUT_FOR_DELIVERY:'Out for delivery',DELIVERED:'Delivered / picked up',CANCELLED:'Cancelled',PAYMENT_FAILED:'Payment failed'};
+const CM={"PLACED": "We have received your order. We will confirm it shortly.", "PAID": "Payment received. Your order is confirmed.", "CONFIRMED": "Your order is confirmed.", "PREPARING": "Your order is being prepared.", "READY": "Your order is ready for pickup at The Dolcetta, Nearest Bus Stand, Main Rajgarh Road, Pilani.", "OUT_FOR_DELIVERY": "Your order is out for delivery and will reach you soon.", "DELIVERED": "Your order has been delivered. Enjoy! Loved it? Rate us: https://maps.app.goo.gl/knKJwtKL2GEm1oda9", "CANCELLED": "Your order has been cancelled. Please call us on 073001 82627 if you have any questions."};
+const waUpd=o=>`https://wa.me/91${o.phone}?text=${encodeURIComponent(`Hello ${o.name}! The Dolcetta here.\n${CM[o.status]||''}\nOrder ${o.id}\nTrack: https://www.thedolcetta.com/#track/${o.phone}/${o.id}`)}`;
 const NEXT=['CONFIRMED','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'];
 let key='';try{key=localStorage.getItem('dlc-admin')||''}catch(e){}
-let orders=[],tab='active';
+let orders=[],tab='active',mailOn=false,autoWa=true;try{autoWa=localStorage.getItem('dlc-autowa')!=='0'}catch(e){}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(m,b){const r=await fetch('/api/orders/admin',{method:m,headers:{'x-admin-key':key,'content-type':'application/json'},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d}
-async function load(){try{const d=await api('GET');orders=d.orders;$('#login').hidden=true;$('#app').hidden=false;$('#ref').hidden=$('#out').hidden=false;render()}catch(e){$('#lerr').textContent=e.message==='Wrong password'?'Wrong password':'Could not load: '+e.message;$('#login').hidden=false;$('#app').hidden=true}}
+async function load(){try{const d=await api('GET');orders=d.orders;mailOn=!!d.mail;$('#login').hidden=true;$('#app').hidden=false;$('#ref').hidden=$('#out').hidden=false;render()}catch(e){$('#lerr').textContent=e.message==='Wrong password'?'Wrong password':'Could not load: '+e.message;$('#login').hidden=false;$('#app').hidden=true}}
 function render(){
   const act=o=>!/DELIVERED|CANCELLED|PAYMENT_FAILED|PAYMENT_PENDING/.test(o.status);
   const T={active:['Active',orders.filter(act)],done:['Done',orders.filter(o=>/DELIVERED|CANCELLED/.test(o.status))],all:['All',orders]};
@@ -40,12 +44,13 @@ function render(){
    <div><b>${esc(o.name)}</b> · <a href="tel:+91${o.phone}">${o.phone}</a> · <a href="https://wa.me/91${o.phone}" target="_blank">WhatsApp</a>${o.address?` · ${esc(o.address)}`:''}</div>
    <ul>${o.lines.map(l=>`<li>${l.q} × ${esc(l.n)} · ${rupee(l.t)}</li>`).join('')}</ul>
    <div><b>Total ${rupee(o.grand)}</b>${o.fee?` (incl. ${rupee(o.fee)} delivery)`:''}${o.paymentId?` · Razorpay ${esc(o.paymentId)}`:''}${o.note?`<br>Note: ${esc(o.note)}`:''}</div>
-   <div class="acts">${NEXT.filter(s=>s!==o.status&&!(s==='OUT_FOR_DELIVERY'&&!/Delivery|outside/.test(o.typeLabel))&&!(s==='READY'&&/Delivery|outside/.test(o.typeLabel))).map(s=>`<button data-id="${o.id}" data-s="${s}">${L[s]}</button>`).join('')}</div></div>`).join(''):'<p>No orders here.</p>';
+   ${CM[o.status]?`<div style="margin:8px 0"><a class="wbtn" href="${waUpd(o)}" target="_blank" rel="noopener">Send customer update on WhatsApp (${esc(L[o.status]||o.status)})</a>${o.email&&mailOn?` <small>· email update goes automatically to ${esc(o.email)}</small>`:''}</div>`:''}<div class="acts">${NEXT.filter(s=>s!==o.status&&!(s==='OUT_FOR_DELIVERY'&&!/Delivery|outside/.test(o.typeLabel))&&!(s==='READY'&&/Delivery|outside/.test(o.typeLabel))).map(s=>`<button data-id="${o.id}" data-s="${s}">${L[s]}</button>`).join('')}</div></div>`).join(''):'<p>No orders here.</p>';
 }
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;render();return}
-  const b=e.target.closest('[data-s]');if(b){if(b.dataset.s==='CANCELLED'&&!confirm('Cancel order '+b.dataset.id+'?'))return;b.disabled=true;try{await api('POST',{id:b.dataset.id,status:b.dataset.s});await load()}catch(x){alert('Could not update: '+x.message);b.disabled=false}}});
+  const b=e.target.closest('[data-s]');if(b){if(b.dataset.s==='CANCELLED'&&!confirm('Cancel order '+b.dataset.id+'?'))return;const w=autoWa?window.open('about:blank','_blank'):null;b.disabled=true;try{const r=await api('POST',{id:b.dataset.id,status:b.dataset.s});if(w){if(CM[r.order.status])w.location.href=waUpd(r.order);else w.close()}await load()}catch(x){if(w)w.close();alert('Could not update: '+x.message);b.disabled=false}}});
+document.addEventListener('change',e=>{if(e.target.id==='autowa'){autoWa=e.target.checked;try{localStorage.setItem('dlc-autowa',autoWa?'1':'0')}catch(x){}}});
 $('#go').onclick=()=>{key=$('#key').value.trim();try{localStorage.setItem('dlc-admin',key)}catch(e){}load()};
 $('#key').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
 $('#ref').onclick=load;$('#out').onclick=()=>{try{localStorage.removeItem('dlc-admin')}catch(e){}key='';location.reload()};
-if(key)load();setInterval(()=>{if(key&&!$('#app').hidden)load()},30000);
+if(key)load();try{$('#autowa').checked=autoWa}catch(e){}setInterval(()=>{if(key&&!$('#app').hidden)load()},30000);
 </script></body></html>

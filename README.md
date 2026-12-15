@@ -33,3 +33,6 @@ Every new order (WhatsApp orders and paid Razorpay orders) is emailed to the sho
 - `ORDER_EMAIL_TO` – where the emails go, comma separated
 - `ORDER_EMAIL_FROM` – optional, default `The Dolcetta Orders <orders@thedolcetta.com>`
 `/api/health` shows `orderEmail: set` once configured.
+
+## Customer updates
+Checkout has an optional email field. When `RESEND_API_KEY` is set, the customer gets an email when the order is placed/paid and on every status change in shop.html. shop.html also opens WhatsApp with a ready update message for the customer on each status change (tick box at the top; free, staff presses Send).

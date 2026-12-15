@@ -550,6 +550,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
         <div><label for="fName">Your name</label><input id="fName" name="name" required></div>
         <div><label for="fPhone">Phone</label><input id="fPhone" name="tel" type="tel" inputmode="tel"></div>
       </div>
+      <label for="fEmail">Email <span style="font-weight:400;color:var(--soft)">(optional, for order updates)</span></label><input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
       <div class="two">
         <div><label for="fType">Order type</label><select id="fType"><option value="pickup">Pickup from shop</option><option value="dine">Dine-in</option><option value="pilani">Delivery in Pilani</option><option value="bits">Delivery to BITS Pilani campus</option><option value="out">Cake order outside Pilani</option></select></div>
         <div><label for="fTime">When</label><select id="fTime"><option>As soon as possible</option><option>In 30 minutes</option><option>In 1 hour</option><option>This evening</option></select></div>
@@ -1005,7 +1006,7 @@ async function payOnline(){
   try{
     const res=await fetch('/api/create-order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
       items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,
-      address:$('#fAddr').value,note:$('#fNote').value,customer:{name:$('#fName').value,phone:$('#fPhone').value}})});
+      address:$('#fAddr').value,note:$('#fNote').value,customer:{name:$('#fName').value,phone:$('#fPhone').value,email:$('#fEmail').value}})});
     const d=await res.json().catch(()=>({}));
     if(res.ok&&d.redirect_url){location.href=d.redirect_url;return}
     $('#err').textContent=d.error||'Online payment is not available right now.';
@@ -1053,7 +1054,7 @@ setTimeout(()=>{if(!cfgDone){cfgDone=true;try{updateLink()}catch(e){}}},6000);
 function loadRzp(){return window.Razorpay?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 async function rzpPay(){
   if(busy)return;busy=true;$('#err').textContent='Opening secure payment…';
-  const ref=orderId(),body={ref,items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:$('#fName').value,phone:$('#fPhone').value}};
+  const ref=orderId(),body={ref,items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:$('#fName').value,phone:$('#fPhone').value,email:$('#fEmail').value}};
   try{
     const [res]=await Promise.all([fetch('/api/rzp/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),loadRzp()]);
     const d=await res.json().catch(()=>({}));
@@ -1082,7 +1083,7 @@ function sentOrder(){
   const rec={id,at:Date.now(),status:PREPAID&&(UPI_ID||UPI_DEMO)?'SENT_PAID':'SENT',items:lines().map(l=>({n:label(l.it,l.sz),q:l.q,t:l.t})),sub:t,fee,total:t+fee,
     name:$('#fName').value.trim(),phone:$('#fPhone').value.replace(/\D/g,'').slice(-10),type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),wa:$('#send').href};
   ordersPut([rec,...ordersGet().filter(o=>o.id!==id)]);
-  try{fetch('/api/orders/create',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({ref:id,upiClaimed:rec.status==='SENT_PAID',items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:rec.name,phone:rec.phone}})}).catch(()=>{})}catch(e){}
+  try{fetch('/api/orders/create',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({ref:id,upiClaimed:rec.status==='SENT_PAID',items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:rec.name,phone:rec.phone,email:$('#fEmail').value}})}).catch(()=>{})}catch(e){}
   setTimeout(()=>{cart={};save();renderPicks();renderMenu();renderCart();try{localStorage.removeItem('dolcetta-oid')}catch(e){}
     $('#fPaid').checked=false;$('#pay').classList.remove('back');$('#err').textContent='';location.hash='sent/'+id},700);
 }
