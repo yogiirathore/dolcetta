@@ -17,6 +17,6 @@ export async function POST(req) {
     amount: c.grand * 100, currency: 'INR', receipt: ref,
     notes: { ref, name, phone, type: TYPES[c.type], when: clean(body.when, 40), address: clean(body.address, 240), note: clean(body.note, 240), items: items.slice(0, 250) }
   }) }); } catch (e) { console.error(e); return json({ error: 'Payment could not start right now. Please try again in a minute or call the shop.' }, 502); }
-  if (storeReady()) { try { const rec = buildOrder({ ...body, ref }, 'PAYMENT_PENDING'); rec.id = ref; rec.rzpOrder = order.id; rec.channel = 'razorpay'; await putOrder(rec, true); } catch (e) { console.error(e); } }
+  if (storeReady()) { try { const rec = buildOrder({ ...body, ref }, 'PAYMENT_PENDING'); rec.id = ref; rec.rzpOrder = order.id; rec.channel = 'razorpay'; rec.test = keyId(env).startsWith('rzp_test'); await putOrder(rec, true); } catch (e) { console.error(e); } }
   return json({ order_id: order.id, amount: order.amount, key_id: keyId(env), ref, grand: c.grand, lines: c.lines, fee: c.fee, name, phone });
 }

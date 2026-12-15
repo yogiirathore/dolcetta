@@ -35,7 +35,7 @@ function render(){
   const T={active:['Active',orders.filter(act)],done:['Done',orders.filter(o=>/DELIVERED|CANCELLED/.test(o.status))],all:['All',orders]};
   $('#tabs').innerHTML=Object.entries(T).map(([k,[n,a]])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n} (${a.length})</button>`).join('');
   const a=T[tab][1];
-  $('#list').innerHTML=a.length?a.map(o=>`<div class="o"><h3>${o.id} <span class="s ${o.status}">${L[o.status]||o.status}</span>${o.upiClaimed?'<span class="s PLACED">Customer says paid by UPI: check PhonePe</span>':''}</h3>
+  $('#list').innerHTML=a.length?a.map(o=>`<div class="o"><h3>${o.id} <span class="s ${o.status}">${L[o.status]||o.status}</span>${o.upiClaimed?'<span class="s PLACED">Customer says paid by UPI: check PhonePe</span>':''}${o.test?'<span class="s CANCELLED">TEST payment, no real money. Do not prepare</span>':''}</h3>
    <div class="m">${new Date(o.at).toLocaleString('en-IN')} · ${esc(o.typeLabel)} · ${esc(o.when)}</div>
    <div><b>${esc(o.name)}</b> · <a href="tel:+91${o.phone}">${o.phone}</a> · <a href="https://wa.me/91${o.phone}" target="_blank">WhatsApp</a>${o.address?` · ${esc(o.address)}`:''}</div>
    <ul>${o.lines.map(l=>`<li>${l.q} × ${esc(l.n)} · ${rupee(l.t)}</li>`).join('')}</ul>

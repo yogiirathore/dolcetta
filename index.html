@@ -576,10 +576,11 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
           <input id="fUtr" type="hidden"></div>
         </div>
         <div id="payOnline" hidden>
+          <p class="pdemo" id="rzpTest" hidden>TEST MODE: no real money is charged. Use UPI ID success@razorpay to try it.</p>
           <div class="amt" id="onAmt">₹0</div>
           <p class="psm">Pay securely with any UPI app (GPay, PhonePe, Paytm), card or netbanking through Razorpay. Your order is confirmed only after the payment is verified, and you get a confirmation page with your tracking number.</p>
         </div>
-        <p class="psm" id="paySoon" hidden>Online payment is being set up. Send your order and we will share the payment details on WhatsApp. It is confirmed once paid.</p>
+        <p class="psm" id="paySoon" hidden>Send your order on WhatsApp. Pay at the counter or on delivery (cash, UPI or card).</p>
       </div>
       <a class="btn wa" id="send" href="https://wa.me/917300182627" target="_blank" rel="noopener">Send order on WhatsApp</a>
       <p class="err" id="err" role="status"></p>
@@ -771,7 +772,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 <script>
 {
 /* Shop's UPI ID, for example dolcetta@okaxis. Leave empty until the shop shares it: checkout then asks for payment on WhatsApp instead. */
-const UPI_ID='7300182627@ybl';
+const UPI_ID=''; /* QR / 'I have paid' flow removed (Jerry, Dec 15): online pay = Razorpay only */
 /* true only on the deployed site with the Pine Labs backend (see README). The preview link has no backend, so it stays false there. */
 const PAY_ONLINE=false;
 /* Prepaid step is switched off for now: orders go straight to WhatsApp. Set true to show the UPI pay box again. */
@@ -869,7 +870,7 @@ function payUpdate(){
   const g=grand(),id=orderId();$('#payAmt').textContent=rupee(g);$('#oid').textContent=id;
   if(!cfgDone){$('#pay').hidden=true;$('#send').textContent='Loading secure payment…';$('#send').classList.remove('wa');return}
   $('#pay').hidden=!online&&!PREPAID;
-  $("#payH").textContent=online?"Secure online payment":"Pay first, then send";$("#payOnline").hidden=!online;$('#onAmt').textContent=rupee(g);
+  $("#payH").textContent=online?"Secure online payment":"Pay first, then send";$("#payOnline").hidden=!online;$('#rzpTest').hidden=!(online&&window.__rzpTest);$('#onAmt').textContent=rupee(g);
   const demo=!UPI_ID&&UPI_DEMO;$('#payLive').hidden=online||(!UPI_ID&&!demo);$('#paySoon').hidden=online||!!UPI_ID||demo;$('#payDemo').hidden=!demo;$('#pay').classList.toggle('demo',demo);
   $('#send').textContent=online?`Pay ${rupee(g)} and place order`:PREPAID?'Send paid order on WhatsApp':'Send order on WhatsApp';
   $('#send').classList.toggle('wa',!online);
@@ -994,7 +995,7 @@ function enter(where,cart){
 
 /* Razorpay (live site on Vercel): turns on by itself when the server has Razorpay keys */
 let RZP=null;
-fetch('/api/rzp/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.enabled){RZP=c;online=true;try{$('#adLink').hidden=true}catch(e){}}}).catch(()=>{}).finally(()=>{cfgDone=true;try{updateLink()}catch(e){}});
+fetch('/api/rzp/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.enabled){RZP=c;window.__rzpTest=!!c.test;online=true;try{$('#adLink').hidden=true}catch(e){}}}).catch(()=>{}).finally(()=>{cfgDone=true;try{updateLink()}catch(e){}});
 setTimeout(()=>{if(!cfgDone){cfgDone=true;try{updateLink()}catch(e){}}},6000);
 function loadRzp(){return window.Razorpay?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 async function rzpPay(){
