@@ -7,7 +7,7 @@ export async function POST(req) {
   if (!rzpReady(env)) return json({ error: 'not set up' }, 503);
   let b; try { b = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
   const { razorpay_order_id: oid, razorpay_payment_id: pid, razorpay_signature: sig } = b || {};
-  if (!oid || !pid || !checkoutSig(env.RAZORPAY_KEY_SECRET, oid, pid, sig)) return json({ paid: false, error: 'Payment could not be verified.' }, 400);
+  if (!oid || !pid || !checkoutSig(keySecret(env), oid, pid, sig)) return json({ paid: false, error: 'Payment could not be verified.' }, 400);
   const [order, pay] = await Promise.all([rzp(env, `/orders/${oid}`), rzp(env, `/payments/${pid}`)]);
   const paid = pay.order_id === oid && pay.amount === order.amount && (pay.status === 'captured' || pay.status === 'authorized');
   const ref = order.notes?.ref || order.receipt;
