@@ -1013,7 +1013,7 @@ async function rzpPay(){
       modal:{ondismiss:()=>{busy=false;$('#err').textContent='Payment cancelled. Your cart is still here.'}},
       handler:async resp=>{$('#err').textContent='Confirming payment…';
         try{const v=await (await fetch('/api/rzp/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(resp)})).json();
-          if(v.paid){save1('PAID',{pay:v.payment_id});cart={};save();renderPicks();renderMenu();renderCart();try{localStorage.removeItem('dolcetta-oid')}catch(e){}location.hash='paid/'+rec.id}
+          if(v.paid){save1('PAID',{pay:v.payment_id});cart={};save();renderPicks();renderMenu();renderCart();try{localStorage.removeItem('dolcetta-oid')}catch(e){}$('#err').textContent='';location.hash='paid/'+rec.id}
           else{save1('FAILED');location.hash='failed/'+rec.id}}
         catch(e){save1('CHECKING',{pay:resp.razorpay_payment_id});$('#err').textContent='Payment done but confirmation is slow. Please send your order on WhatsApp with payment ID '+resp.razorpay_payment_id}
         busy=false}});
