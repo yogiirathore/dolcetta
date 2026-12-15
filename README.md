@@ -26,3 +26,10 @@ Also add env var `ADMIN_KEY` (any long password). Redeploy.
 
 - Customers: website → **My orders**: mobile number + order number (DLC-...) shows live status.
 - Shop: open **/shop.html**, enter ADMIN_KEY, tap Confirmed / Preparing / Ready / Out for delivery / Delivered. Customers see it within a minute.
+
+## Order emails (optional)
+Every new order (WhatsApp orders and paid Razorpay orders) is emailed to the shop when these Vercel env vars are set:
+- `RESEND_API_KEY` – from resend.com (free plan), after verifying thedolcetta.com there (DNS records in GoDaddy)
+- `ORDER_EMAIL_TO` – where the emails go, comma separated
+- `ORDER_EMAIL_FROM` – optional, default `The Dolcetta Orders <orders@thedolcetta.com>`
+`/api/health` shows `orderEmail: set` once configured.
