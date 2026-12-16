@@ -544,7 +544,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
     <ul class="lines" id="lines"></ul>
     <div class="tot"><span>Subtotal</span><span id="sub" class="price">₹0</span></div>
     <div id="feeRows" hidden><div class="tot" style="font-size:16px;font-weight:500"><span>Delivery</span><span id="fee" class="price">₹0</span></div><div class="tot"><span>Total</span><span id="grand" class="price">₹0</span></div></div>
-    <p class="note">Taxes extra as applicable. We confirm your order and share updates and tracking on WhatsApp.</p>
+    <p class="note">We confirm your order and share updates and tracking on WhatsApp.</p>
     <form id="form" autocomplete="on">
       <div class="two">
         <div><label for="fName">Your name</label><input id="fName" name="name" required></div>
@@ -816,7 +816,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 </div>
 <footer id="visit"><div class="wrap" style="padding-block:28px">
   <div><img src="img/logo-light.webp" alt="The Dolcetta, A Bake House" style="width:130px;margin-bottom:8px"><p>A Bake House, Pilani. Good drinks, great vibes, sweet memories.</p></div>
-  <div><p>Prices in ₹, taxes extra as applicable. All drinks are crafted fresh, so please allow a few extra minutes.</p>
+  <div><p>Prices in ₹, inclusive of all taxes. All drinks are crafted fresh, so please allow a few extra minutes.</p>
     <nav class="fnav" aria-label="Footer"><a href="#home">Home</a><a href="#menu">Menu</a><a href="#order">Order</a><a href="#track">My orders</a><a href="#about">About</a><a href="#party">Party hall</a><a href="#stalls">Event stalls</a><a href="#reviews">Rate us</a><a href="#contact">Visit us</a><a href="https://wa.me/message/ZEZ5UAC26GF3C1">WhatsApp</a><a href="https://www.instagram.com/thedolcetta/">Instagram</a></nav></div>
   <p class="fine">© 2026 The Dolcetta – A Bake House, Pilani · Open daily 9 AM to 11 PM · 073001 82627 · <a href="mailto:support@thedolcetta.com">support@thedolcetta.com</a> · <a href="#admin" id="adLink">Shop: online orders</a></p>
   <p class="fine"><a href="contact.html">Contact us</a> · <a href="terms.html">Terms &amp; Conditions</a> · <a href="privacy.html">Privacy Policy</a> · <a href="refund.html">Cancellation &amp; Refund</a> · <a href="shipping.html">Shipping &amp; Delivery</a></p>
@@ -941,7 +941,7 @@ function message(){
   const fee=feeOf(type,total);
   m+=`\nSubtotal: ${rupee(total)}`;
   if(type==='pilani'||type==='bits')m+=`\nDelivery: ${fee?rupee(fee):'Free (order ₹500+)'}\nTotal: ${rupee(total+fee)}`;
-  m+=` (taxes extra)\n\nName: ${$('#fName').value.trim()}`;
+  m+=`\n\nName: ${$('#fName').value.trim()}`;
   if($('#fPhone').value.trim())m+=`\nPhone: ${$('#fPhone').value.trim()}`;
   m+=`\nOrder type: ${$('#fType').selectedOptions[0].text}`;
   if(type!=='out')m+=`\nWhen: ${$('#fTime').value}`;
