@@ -1064,6 +1064,7 @@ async function rzpPay(){
     save1('CREATED');
     const r=new Razorpay({key:d.key_id,amount:d.amount,currency:'INR',name:'The Dolcetta',description:'Order '+d.ref,image:location.origin+'/img/logo.webp',order_id:d.order_id,
       prefill:{name:d.name,contact:'+91'+d.phone},notes:{ref:d.ref},theme:{color:'#b3233a'},
+      config:{display:{blocks:{upi:{name:'Pay using any UPI app',instruments:[{method:'upi'}]}},sequence:['block.upi'],preferences:{show_default_blocks:true}}},
       modal:{ondismiss:()=>{busy=false;$('#err').textContent='Payment cancelled. Your cart is still here.'}},
       handler:async resp=>{$('#err').textContent='Confirming payment…';
         try{const v=await (await fetch('/api/rzp/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(resp)})).json();
