@@ -89,7 +89,7 @@ const CM={PLACED:'We have received your order. We will confirm it shortly.',PAID
 const NEW=s=>s==='PLACED'||s==='PAID',DONE=s=>s==='DELIVERED'||s==='CANCELLED',DEAD=s=>s==='PAYMENT_FAILED'||s==='PAYMENT_PENDING';
 const isDel=o=>/Delivery|outside/i.test(o.typeLabel||'');
 const counts=o=>!o.test&&!DEAD(o.status)&&o.status!=='CANCELLED';
-const waUpd=o=>`https://wa.me/91${o.phone}?text=${encodeURIComponent(`Hello ${o.name}! The Dolcetta here.\n${CM[o.status]||''}\nOrder ${o.id}\nTrack: https://www.thedolcetta.com/#track/${o.phone}/${o.id}`)}`;
+const waUpd=o=>`https://wa.me/91${o.phone}?text=${encodeURIComponent(`Hello ${o.name}! The Dolcetta here.\n${CM[o.status]||''}\nOrder ${o.id}\nTrack: https://thedolcetta.com/#track/${o.phone}/${o.id}`)}`;
 const day=t=>new Date(t).toDateString(),fmt=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 let pw='80',autoPrint=false,printed=new Set();try{pw=localStorage.getItem('dlc-pw')||'80';autoPrint=localStorage.getItem('dlc-autoprint')==='1';printed=new Set(JSON.parse(localStorage.getItem('dlc-printed')||'[]'))}catch(e){}
 let tok='',D={orders:[],enquiries:[]},tab=(()=>{try{return localStorage.getItem('dlc-tab')||(innerWidth>=1000?'board':'orders')}catch(e){return 'orders'}})(),flt={q:'',st:'active',when:'all',src:'all'},cq='',eflt='open',autoWa=true,known=null;

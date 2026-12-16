@@ -27,6 +27,6 @@ async function enquiry(b, req) {
   const text = String(b.text || '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, 1500);
   const e = { id: 'ENQ-' + Date.now().toString(36).toUpperCase(), kind, name, phone, text, via: b.via === 'email' ? 'email' : 'whatsapp', at: Date.now(), status: 'NEW', history: [{ s: 'NEW', at: Date.now(), by: 'customer' }] };
   await putEnq(e, true);
-  await notify(process.env, `New ${kind === 'stall' ? 'event stall' : 'party hall'} enquiry · ${name}`, `NEW ${kind === 'stall' ? 'EVENT STALL' : 'PARTY HALL'} ENQUIRY (${e.via})\n\n${text}\n\nCRM: https://www.thedolcetta.com/crm/`);
+  await notify(process.env, `New ${kind === 'stall' ? 'event stall' : 'party hall'} enquiry · ${name}`, `NEW ${kind === 'stall' ? 'EVENT STALL' : 'PARTY HALL'} ENQUIRY (${e.via})\n\n${text}\n\nCRM: https://thedolcetta.com/crm/`);
   return json({ ok: true, id: e.id });
 }
