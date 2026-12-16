@@ -1,7 +1,7 @@
 // POST: prices the cart on the server and creates a Razorpay order. Customer details go into the order notes,
 // so every paid order shows them in the Razorpay dashboard too.
 import { json, rzpReady, keyId, priceCart, rzp, clean, TYPES } from '../../lib/shop.js';
-import { storeReady, putOrder } from '../../lib/store.js';
+import { storeReady, putOrder, getOrder } from '../../lib/store.js';
 import { buildOrder } from '../../lib/neworder.js';
 export async function POST(req) {
   const env = process.env;
@@ -18,5 +18,14 @@ export async function POST(req) {
     notes: { ref, name, phone, type: TYPES[c.type], when: clean(body.when, 40), address: clean(body.address, 240), note: clean(body.note, 240), items: items.slice(0, 250) }
   }) }); } catch (e) { console.error(e); return json({ error: 'Payment could not start right now. Please try again in a minute or call the shop.' }, 502); }
   if (storeReady()) { try { const rec = buildOrder({ ...body, ref }, 'PAYMENT_PENDING'); rec.id = ref; rec.rzpOrder = order.id; rec.channel = 'razorpay'; rec.test = keyId(env).startsWith('rzp_test'); await putOrder(rec, true); } catch (e) { console.error(e); } }
+  if (body.mode === 'upilink') {
+    let link; try { link = await rzp(env, '/payment_links', { method: 'POST', body: JSON.stringify({
+      amount: c.grand * 100, currency: 'INR', upi_link: true, reference_id: ref, description: 'The Dolcetta order ' + ref,
+      customer: { name, contact: '+91' + phone }, notify: { sms: false, email: false }, reminder_enable: false,
+      callback_url: 'https://thedolcetta.com/', callback_method: 'get', notes: { ref, name, phone, type: TYPES[c.type] }
+    }) }); } catch (e) { console.error(e); return json({ error: 'UPI payment could not start right now. Please try again in a minute or call the shop.' }, 502); }
+    if (storeReady()) { try { const o = await getOrder(ref); if (o) { o.rzpLink = link.id; await putOrder(o); } } catch (e) { console.error(e); } }
+    return json({ link: link.short_url, order_id: order.id, amount: order.amount, key_id: keyId(env), ref, grand: c.grand, lines: c.lines, fee: c.fee, name, phone });
+  }
   return json({ order_id: order.id, amount: order.amount, key_id: keyId(env), ref, grand: c.grand, lines: c.lines, fee: c.fee, name, phone });
 }
