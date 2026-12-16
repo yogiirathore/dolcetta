@@ -40,3 +40,6 @@ Checkout has an optional email field. When `RESEND_API_KEY` is set, the customer
 ## Shop CRM (thedolcetta.com/crm)
 Login with username + password from the Vercel env var `CRM_USERS`, e.g. `owner:SomeStrongPass,staff:OtherPass` (comma separated). Redeploy after changing. Sessions last 30 days; changing a password logs that person out. `/shop.html` redirects here.
 Shows sales summary, all orders (search, status/date/source filters), order details with status buttons (customer email + WhatsApp update), staff notes, customers with order history, and party hall / event stall enquiries.
+
+### Kitchen board and thermal printing
+CRM tab "Kitchen board" (default on PC): New / Confirmed-preparing / Ready-out columns, one tap moves an order to the next step. Every order has Print KOT / Print bill (58 or 80 mm, chosen in Settings). Settings → Auto-print KOT prints each new order when it arrives (keep the CRM open on the shop PC). For printing without the print dialog, start Chrome with `--kiosk-printing` and set the thermal printer as default.

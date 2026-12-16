@@ -50,6 +50,19 @@ pre{white-space:pre-wrap;font:inherit;margin:0;background:var(--blush);padding:1
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:99px;z-index:20;font-size:14px}
 .set{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
 @media (min-width:900px){.list{grid-template-columns:1fr 1fr}}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.col{background:#f3e6e1;border-radius:14px;padding:8px;min-height:200px}.col h3{margin:4px 6px 8px;font-size:15px;display:flex;justify-content:space-between}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}.card.late{border-color:var(--rose);box-shadow:0 0 0 2px #f6c9cf}
+.card .hd{display:flex;justify-content:space-between;gap:6px;font-weight:700}.card ul{margin:6px 0;padding-left:18px}.card li b{font-size:16px}
+.card .ft{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.card .ft button{border:1px solid #d9c3bb;background:var(--blush);border-radius:10px;padding:7px 10px;font-weight:600;font-size:13.5px}
+.card .ft button.go{background:var(--brown);color:#fff;border-color:var(--brown);flex:1}
+@media (max-width:760px){.board{grid-template-columns:1fr}}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}body{background:#fff}}
+#print .rc{font:13px/1.35 "Courier New",ui-monospace,monospace;color:#000;width:var(--pw,72mm);padding:2mm 1mm;page-break-after:always}
+#print .rc .c{text-align:center}#print .rc .big{font-size:20px;font-weight:700}#print .rc hr{border:0;border-top:1px dashed #000;margin:4px 0}
+#print .rc table{width:100%;border-collapse:collapse}#print .rc td{vertical-align:top;padding:1px 0}#print .rc td.r{text-align:right;white-space:nowrap}
+#print .rc .q{font-size:17px;font-weight:700}
 </style></head><body>
 <div id="loginV" hidden><div class="login">
   <img src="../img/logo.webp" alt="The Dolcetta"><h1>Dolcetta CRM</h1>
@@ -65,6 +78,8 @@ pre{white-space:pre-wrap;font:inherit;margin:0;background:var(--blush);padding:1
   <div id="view"></div>
 </div></div>
 <div id="drawer"></div>
+<div id="print"></div>
+<style id="pagecss"></style>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rupee=n=>'₹'+Number(n||0).toLocaleString('en-IN');
@@ -76,7 +91,8 @@ const isDel=o=>/Delivery|outside/i.test(o.typeLabel||'');
 const counts=o=>!o.test&&!DEAD(o.status)&&o.status!=='CANCELLED';
 const waUpd=o=>`https://wa.me/91${o.phone}?text=${encodeURIComponent(`Hello ${o.name}! The Dolcetta here.\n${CM[o.status]||''}\nOrder ${o.id}\nTrack: https://www.thedolcetta.com/#track/${o.phone}/${o.id}`)}`;
 const day=t=>new Date(t).toDateString(),fmt=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-let tok='',D={orders:[],enquiries:[]},tab='orders',flt={q:'',st:'active',when:'all',src:'all'},cq='',eflt='open',autoWa=true,known=null;
+let pw='80',autoPrint=false,printed=new Set();try{pw=localStorage.getItem('dlc-pw')||'80';autoPrint=localStorage.getItem('dlc-autoprint')==='1';printed=new Set(JSON.parse(localStorage.getItem('dlc-printed')||'[]'))}catch(e){}
+let tok='',D={orders:[],enquiries:[]},tab=(()=>{try{return localStorage.getItem('dlc-tab')||(innerWidth>=1000?'board':'orders')}catch(e){return 'orders'}})(),flt={q:'',st:'active',when:'all',src:'all'},cq='',eflt='open',autoWa=true,known=null;
 try{tok=localStorage.getItem('dlc-crm')||'';autoWa=localStorage.getItem('dlc-autowa')!=='0'}catch(e){}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 async function api(m,b,auth=true){const h={'content-type':'application/json'};if(auth&&tok)h.authorization='Bearer '+tok;
@@ -90,10 +106,27 @@ $('#lo').onclick=()=>logout();$('#rf').onclick=()=>load().then(()=>toast('Update
 async function load(){
   const d=await api('GET');D=d;$('#loginV').hidden=true;$('#appV').hidden=false;$('#who').textContent='Logged in as '+d.user;
   const ids=new Set(d.orders.map(o=>o.id));
-  if(known){const fresh=d.orders.filter(o=>!known.has(o.id)&&NEW(o.status));if(fresh.length){beep();toast(`${fresh.length} new order${fresh.length>1?'s':''}!`);document.title='🔔 New order · Dolcetta CRM'}}
+  if(known){const fresh=d.orders.filter(o=>!known.has(o.id)&&NEW(o.status));if(fresh.length){if(autoPrint){pq.push(...fresh.filter(o=>!printed.has(o.id)&&!o.test));autoPrintQueue()}beep();toast(`${fresh.length} new order${fresh.length>1?'s':''}!`);document.title='🔔 New order · Dolcetta CRM'}}
   known=ids;render();
 }
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.2,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.15);o.start(c.currentTime+t);o.stop(c.currentTime+t+.16)})}catch(e){}}
+/* ---------- thermal printing ---------- */
+const P=s=>esc(s);
+function kotHtml(o){return `<div class="rc"><div class="c"><b>KITCHEN ORDER (KOT)</b></div><div class="c big">${P(o.id.replace('DLC-',''))}</div>
+ <div class="c">${P(o.typeLabel||'')} · ${P(o.when||'')}</div><div class="c">${fmt(o.at)}</div><hr>
+ <table>${(o.lines||[]).map(l=>`<tr><td class="q" style="white-space:nowrap;padding-right:6px;width:1%">${l.q} x</td><td class="q">${P(l.n)}</td></tr>`).join('')}</table>
+ ${o.note?`<hr><b>NOTE:</b> ${P(o.note)}`:''}${o.staffNote?`<br><b>STAFF:</b> ${P(o.staffNote)}`:''}<hr>
+ ${P(o.name)} · ${o.phone}${o.address?`<br>${P(o.address)}`:''}<br>${o.paymentId?'PAID ONLINE':'PAYMENT: collect '+rupee(o.grand)}${o.test?'<br><b>*** TEST ORDER - DO NOT MAKE ***</b>':''}</div>`}
+function billHtml(o){return `<div class="rc"><div class="c"><b style="font-size:16px">THE DOLCETTA</b><br>A Bake House<br>Nearest Bus Stand, Main Rajgarh Road<br>Pilani 333031 · 073001 82627</div><hr>
+ Order: <b>${P(o.id)}</b><br>${fmt(o.at)} · ${P(o.typeLabel||'')}<br>${P(o.name)} · ${o.phone}${o.address?`<br>${P(o.address)}`:''}<hr>
+ <table>${(o.lines||[]).map(l=>`<tr><td>${l.q} x ${P(l.n)}</td><td class="r">${rupee(l.t)}</td></tr>`).join('')}</table><hr>
+ <table><tr><td>Subtotal</td><td class="r">${rupee((o.grand||0)-(o.fee||0))}</td></tr>${o.fee?`<tr><td>Delivery</td><td class="r">${rupee(o.fee)}</td></tr>`:''}<tr><td><b>TOTAL</b></td><td class="r"><b>${rupee(o.grand)}</b></td></tr></table><hr>
+ ${o.paymentId?`PAID ONLINE (Razorpay)<br>${P(o.paymentId)}`:(isDel(o)?'Payment: Cash / UPI on delivery':'Payment: Cash / UPI / Card at counter')}${o.test?'<br><b>*** TEST - NOT A REAL BILL ***</b>':''}<hr>
+ <div class="c">Thank you! Visit again<br>Track: thedolcetta.com/#track<br>Rate us on Google ★★★★★</div></div>`}
+function doPrint(html){$('#pagecss').textContent=`@page{size:${pw}mm auto;margin:0}#print{--pw:${pw==='58'?'48mm':'72mm'}}`;$('#print').innerHTML=html;setTimeout(()=>{window.print()},60)}
+function printOrder(o,what){doPrint((what!=='bill'?kotHtml(o):'')+(what!=='kot'?billHtml(o):''));printed.add(o.id);try{localStorage.setItem('dlc-printed',JSON.stringify([...printed].slice(-300)))}catch(e){}}
+let pq=[];function autoPrintQueue(){if(!pq.length)return;const o=pq.shift();printOrder(o,'kot');setTimeout(autoPrintQueue,1500)}
+window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
 function kpis(){
   const os=D.orders,now=Date.now(),today=day(now),mon=new Date().getMonth(),yr=new Date().getFullYear();
   const tdy=os.filter(o=>day(o.at)===today&&counts(o)),mth=os.filter(o=>{const d=new Date(o.at);return d.getMonth()===mon&&d.getFullYear()===yr&&counts(o)});
@@ -107,8 +140,9 @@ function kpis(){
 }
 function render(){
   kpis();const nEnq=D.enquiries.filter(e=>e.status==='NEW').length,nNew=D.orders.filter(o=>NEW(o.status)).length;
-  $('#tabs').innerHTML=[['orders','Orders',nNew],['customers','Customers',0],['enquiries','Enquiries',nEnq],['settings','Settings',0]].map(([k,n,c])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}${c?`<i>${c}</i>`:''}</button>`).join('');
-  ({orders:vOrders,customers:vCustomers,enquiries:vEnq,settings:vSettings})[tab]();
+  $('#tabs').innerHTML=[['board','Kitchen board',0],['orders','Orders',nNew],['customers','Customers',0],['enquiries','Enquiries',nEnq],['settings','Settings',0]].map(([k,n,c])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}${c?`<i>${c}</i>`:''}</button>`).join('');
+  try{localStorage.setItem('dlc-tab',tab)}catch(e){}
+  ({board:vBoard,orders:vOrders,customers:vCustomers,enquiries:vEnq,settings:vSettings})[tab]();if(tab==='settings')$('#pwsel').value=pw;
 }
 const ST_F={active:['Active',o=>!DONE(o.status)&&!DEAD(o.status)],new:['New',o=>NEW(o.status)],prep:['Confirmed / preparing',o=>o.status==='CONFIRMED'||o.status==='PREPARING'],ready:['Ready / out',o=>o.status==='READY'||o.status==='OUT_FOR_DELIVERY'],done:['Delivered',o=>o.status==='DELIVERED'],cancelled:['Cancelled',o=>o.status==='CANCELLED'],unpaid:['Unpaid / failed',o=>DEAD(o.status)],all:['All',()=>true]};
 function filtered(){const q=flt.q.trim().toLowerCase(),now=Date.now();
@@ -117,6 +151,14 @@ function filtered(){const q=flt.q.trim().toLowerCase(),now=Date.now();
    .filter(o=>!q||[o.id,o.name,o.phone,o.email,o.address].join(' ').toLowerCase().includes(q))}
 function oRow(o){return `<button class="row" data-o="${esc(o.id)}"><span class="t">${esc(o.name)} <span class="muted" style="font-weight:400">· ${esc(o.id)}</span></span><span class="p">${rupee(o.grand)}</span>
   <span class="m">${fmt(o.at)} · ${esc(o.typeLabel||'')}${o.paymentId?'<span class="tag">Paid online</span>':o.channel==='razorpay'?'':'<span class="tag">WhatsApp</span>'}${o.test?'<span class="s test">TEST</span>':''}</span><span><span class="s ${o.status}">${L[o.status]||o.status}</span></span></button>`}
+function vBoard(){const now=Date.now(),cols=[['New',o=>NEW(o.status)],['Confirmed / preparing',o=>o.status==='CONFIRMED'||o.status==='PREPARING'],['Ready / out for delivery',o=>o.status==='READY'||o.status==='OUT_FOR_DELIVERY']];
+  const next=o=>NEW(o.status)?'CONFIRMED':o.status==='CONFIRMED'?'PREPARING':o.status==='PREPARING'?(isDel(o)?'OUT_FOR_DELIVERY':'READY'):'DELIVERED';
+  const card=o=>{const mins=Math.round((now-o.at)/60000),late=mins>30&&!['READY','OUT_FOR_DELIVERY'].includes(o.status);
+   return `<div class="card ${late?'late':''}"><div class="hd"><span>${esc(o.id.replace('DLC-',''))} · ${esc(o.name)}</span><span>${rupee(o.grand)}</span></div>
+   <div class="m muted" style="font-size:13px">${esc(o.typeLabel||'')} · ${esc(o.when||'')} · <b style="color:${late?'#a11b2b':'inherit'}">${mins<60?mins+' min':Math.floor(mins/60)+'h '+mins%60+'m'} ago</b>${o.paymentId?' · <span class="tag">Paid</span>':' · <span class="tag">Collect</span>'}${o.test?' <span class="s test">TEST</span>':''}${printed.has(o.id)?' <span class="tag">Printed</span>':''}</div>
+   <ul>${(o.lines||[]).map(l=>`<li><b>${l.q} ×</b> ${esc(l.n)}</li>`).join('')}</ul>${o.note?`<div style="font-size:13.5px"><b>Note:</b> ${esc(o.note)}</div>`:''}
+   <div class="ft"><button class="go" data-bset="${next(o)}" data-id="${esc(o.id)}">→ ${L[next(o)]}</button><button data-pr="kot" data-id="${esc(o.id)}">KOT</button><button data-pr="bill" data-id="${esc(o.id)}">Bill</button><button data-o="${esc(o.id)}">Details</button></div></div>`};
+  $('#view').innerHTML=`<p class="muted" style="margin:0 0 8px">Tap the dark button to move an order to the next step. ${autoPrint?'Auto-print KOT is ON.':'Turn on auto-print in Settings.'}</p><div class="board">${cols.map(([n,f])=>{const a=D.orders.filter(f).sort((x,y)=>x.at-y.at);return `<div class="col"><h3><span>${n}</span><span>${a.length}</span></h3>${a.map(card).join('')||'<p class="muted" style="margin:6px">Nothing here</p>'}</div>`}).join('')}</div>`}
 function vOrders(){const a=filtered(),tot=a.filter(counts).reduce((s,o)=>s+(o.grand||0),0);
   $('#view').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="Search name, phone, order no." value="${esc(flt.q)}">
   <select id="when"><option value="all">Any date</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
@@ -135,7 +177,11 @@ function vEnq(){const a=D.enquiries.filter(EF[eflt][1]);
   $('#view').innerHTML=`<div class="chips">${Object.entries(EF).map(([k,[n,f]])=>`<button data-ef="${k}" class="${eflt===k?'on':''}">${n} (${D.enquiries.filter(f).length})</button>`).join('')}</div>
   <div class="list">${a.map(e=>`<button class="row" data-e="${esc(e.id)}"><span class="t">${esc(e.name)} <span class="tag">${e.kind==='stall'?'Event stall':'Party hall'}</span></span><span><span class="s ${e.status}">${EL[e.status]||e.status}</span></span>
    <span class="m">${fmt(e.at)} · ${e.phone} · via ${e.via}</span><span></span><span class="m" style="grid-column:1/-1">${esc((e.text.match(/(Event|Occasion): .*/)||[''])[0])} ${esc((e.text.match(/Date: .*/)||[''])[0])}</span></button>`).join('')||'<div class="empty">No enquiries here. Party hall and event stall enquiries from the website show up here.</div>'}</div>`}
-function vSettings(){$('#view').innerHTML=`<div class="set"><b>Customer updates on WhatsApp</b><label style="display:flex;gap:8px;align-items:center;color:inherit;font-size:15px"><input type="checkbox" id="autowa" style="width:auto;min-height:0" ${autoWa?'checked':''}> When I change an order status, open WhatsApp with the update ready for the customer</label><p class="muted" style="margin:6px 0 0">You just press Send in WhatsApp. Customers who gave an email also get an automatic email${D.mail?'':' (email is not set up yet)'}.</p></div>
+function vSettings(){$('#view').innerHTML=`<div class="set"><b>Thermal printer</b><label for="pwsel">Paper width</label><select id="pwsel" style="max-width:220px"><option value="80">80 mm (3 inch)</option><option value="58">58 mm (2 inch)</option></select>
+  <label style="display:flex;gap:8px;align-items:center;color:inherit;font-size:15px;margin-top:10px"><input type="checkbox" id="autopr" style="width:auto;min-height:0" ${autoPrint?'checked':''}> Auto-print KOT when a new order comes in (keep this page open on the shop PC)</label>
+  <p style="margin:8px 0 0"><button class="b sm g" id="testpr">Print test slip</button></p>
+  <p class="muted" style="margin:8px 0 0;font-size:13.5px">Set the thermal printer as the default printer. In the print window choose that printer, Margins: None, and untick "Headers and footers" once. To print without the print window every time, open the CRM in Chrome started with <code>--kiosk-printing</code> (see the how-to).</p></div>
+  <div class="set"><b>Customer updates on WhatsApp</b><label style="display:flex;gap:8px;align-items:center;color:inherit;font-size:15px"><input type="checkbox" id="autowa" style="width:auto;min-height:0" ${autoWa?'checked':''}> When I change an order status, open WhatsApp with the update ready for the customer</label><p class="muted" style="margin:6px 0 0">You just press Send in WhatsApp. Customers who gave an email also get an automatic email${D.mail?'':' (email is not set up yet)'}.</p></div>
   <div class="set"><b>Order emails</b><p class="muted" style="margin:4px 0 8px">${D.mail?`Every new order is emailed to ${esc(D.orderEmailTo||'the shop')}.`:'Not set up yet.'}</p><button class="b sm g" id="tmail">Send test email</button> <span id="tmres" class="muted"></span></div>
   <div class="set"><b>Logins</b><p class="muted" style="margin:4px 0 0">Usernames and passwords are set by the owner in Vercel → Settings → Environment Variables → <code>CRM_USERS</code> (format <code>name:password,name2:password2</code>), then Redeploy. Changing a password logs that person out everywhere.</p></div>
   <div class="set"><b>Links</b><p style="margin:4px 0 0"><a href="../" target="_blank">Open website</a> · <a href="../#menu" target="_blank">Menu</a> · <a href="../api/health" target="_blank">System check</a></p></div>`}
@@ -149,6 +195,7 @@ function oDrawer(id){const o=D.orders.find(x=>x.id===id);if(!o)return;
   <div class="sec"><h4>Change status</h4><div class="acts">${nexts.map(s=>`<button data-set="${s}" class="${o.status===s?'cur':''}">${L[s]}</button>`).join('')}</div>
    <p class="muted" style="margin:8px 0 0;font-size:13px">${autoWa?'WhatsApp opens with the update for the customer.':'Auto WhatsApp is off (Settings).'}${o.email&&D.mail?' Email goes automatically to '+esc(o.email)+'.':''}</p>
    ${CM[o.status]?`<p style="margin:8px 0 0"><a class="b sm wa" style="display:inline-flex;align-items:center;text-decoration:none" href="${waUpd(o)}" target="_blank" rel="noopener">Send current status on WhatsApp</a></p>`:''}</div>
+  <div class="sec"><h4>Print</h4><div class="acts"><button data-pr="kot" data-id="${esc(o.id)}">🖨 Print KOT</button><button data-pr="bill" data-id="${esc(o.id)}">🖨 Print bill</button><button data-pr="both" data-id="${esc(o.id)}">🖨 Both</button></div></div>
   <div class="sec"><h4>Customer</h4><b>${esc(o.name)}</b>${others?` <a href="#" data-c="${o.phone}">· ${others} other order${others>1?'s':''}</a>`:''}<br>${o.phone}${o.email?' · '+esc(o.email):''}${o.address?`<br>📍 ${esc(o.address)}`:''}
    <div class="links" style="margin-top:8px"><a class="b sm g" style="display:inline-flex;align-items:center" href="tel:+91${o.phone}">Call</a><a class="b sm wa" style="display:inline-flex;align-items:center" href="https://wa.me/91${o.phone}" target="_blank" rel="noopener">WhatsApp</a>${o.email?`<a class="b sm g" style="display:inline-flex;align-items:center" href="mailto:${esc(o.email)}">Email</a>`:''}${o.address?`<a class="b sm g" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address+', Pilani')}">Map</a>`:''}</div></div>
   <div class="sec"><h4>Items · ${esc(o.when||'')}</h4><table class="items">${(o.lines||[]).map(l=>`<tr><td>${l.q} × ${esc(l.n)}</td><td>${rupee(l.t)}</td></tr>`).join('')}${o.fee?`<tr><td>Delivery</td><td>${rupee(o.fee)}</td></tr>`:''}<tr><td><b>Total</b></td><td><b>${rupee(o.grand)}</b></td></tr></table>${o.note?`<p style="margin:8px 0 0"><b>Customer note:</b> ${esc(o.note)}</p>`:''}</div>
@@ -174,6 +221,10 @@ document.addEventListener('click',async ev=>{const t=ev.target;
   const ro=t.closest('[data-o]');if(ro){oDrawer(ro.dataset.o);return}
   const rc=t.closest('[data-c]');if(rc){ev.preventDefault();cDrawer(rc.dataset.c);return}
   const re=t.closest('[data-e]');if(re){eDrawer(re.dataset.e);return}
+  const pr=t.closest('[data-pr]');if(pr){const o=D.orders.find(x=>x.id===pr.dataset.id);if(o){printOrder(o,pr.dataset.pr);if(tab==='board'&&!$('#drawer').innerHTML)vBoard()}return}
+  const bs=t.closest('[data-bset]');if(bs){const id=bs.dataset.id,s=bs.dataset.bset;const w=autoWa&&CM[s]?window.open('about:blank','_blank'):null;bs.disabled=true;
+    try{const r=await api('POST',{id,status:s});const i=D.orders.findIndex(x=>x.id===id);D.orders[i]=r.order;if(w)w.location.href=waUpd(r.order);toast(`${id}: ${L[s]}${r.emailed?' · email sent':''}`);render()}catch(x){if(w)w.close();toast('Could not update: '+x.message);bs.disabled=false}return}
+  if(t.id==='testpr'){doPrint(kotHtml({id:'DLC-TEST-0001',at:Date.now(),typeLabel:'Pickup from shop',when:'Test',name:'Test slip',phone:'0000000000',lines:[{q:2,n:'Oreo Shake (Large)',t:400},{q:1,n:'Red Velvet Pastry',t:120}],grand:520,note:'Printer test'}));return}
   const ss=t.closest('[data-set]');if(ss){const id=$('#drawer').dataset.id,s=ss.dataset.set;if(s==='CANCELLED'&&!confirm('Cancel order '+id+'?'))return;
     const w=autoWa&&CM[s]?window.open('about:blank','_blank'):null;ss.disabled=true;
     try{const r=await api('POST',{id,status:s});const i=D.orders.findIndex(x=>x.id===id);D.orders[i]=r.order;if(w)w.location.href=waUpd(r.order);toast(`${L[s]}${r.emailed?' · email sent':''}`);render();oDrawer(id)}
@@ -183,7 +234,7 @@ document.addEventListener('click',async ev=>{const t=ev.target;
   if(t.id==='tmail'){$('#tmres').textContent='Sending…';try{const d=await api('POST',{action:'testmail'});$('#tmres').textContent=d.ok?`Sent to ${d.to}. Check inbox and spam.`:'Not sent: '+d.error}catch(x){$('#tmres').textContent=x.message}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){flt.q=e.target.value;const p=e.target.selectionStart;vOrders();const q=$('#q');q.focus();q.setSelectionRange(p,p)}if(e.target.id==='cq'){cq=e.target.value;const p=e.target.selectionStart;vCustomers();const q=$('#cq');q.focus();q.setSelectionRange(p,p)}});
-document.addEventListener('change',e=>{if(e.target.id==='when'){flt.when=e.target.value;vOrders()}if(e.target.id==='src'){flt.src=e.target.value;vOrders()}if(e.target.id==='autowa'){autoWa=e.target.checked;try{localStorage.setItem('dlc-autowa',autoWa?'1':'0')}catch(x){}}});
+document.addEventListener('change',e=>{if(e.target.id==='when'){flt.when=e.target.value;vOrders()}if(e.target.id==='src'){flt.src=e.target.value;vOrders()}if(e.target.id==='pwsel'){pw=e.target.value;try{localStorage.setItem('dlc-pw',pw)}catch(x){}toast('Paper width '+pw+' mm')}if(e.target.id==='autopr'){autoPrint=e.target.checked;try{localStorage.setItem('dlc-autoprint',autoPrint?'1':'0')}catch(x){}if(autoPrint)D.orders.forEach(o=>printed.add(o.id))}if(e.target.id==='autowa'){autoWa=e.target.checked;try{localStorage.setItem('dlc-autowa',autoWa?'1':'0')}catch(x){}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').innerHTML=''});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)document.title='Dolcetta CRM'});
 if(tok)load().catch(()=>{});else logout();
