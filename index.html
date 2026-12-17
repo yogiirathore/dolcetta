@@ -580,7 +580,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
         <div id="payOnline" hidden>
           <p class="pdemo" id="rzpTest" hidden>TEST MODE: no real money is charged. Use UPI ID success@razorpay to try it.</p>
           <div class="amt" id="onAmt">₹0</div>
-          <p class="psm">Pay securely with any UPI app (GPay, PhonePe, Paytm), card or netbanking through Razorpay. Your order is confirmed only after the payment is verified, and you get a confirmation page with your tracking number.</p>
+          <p class="psm">Pay securely with any UPI app (GPay, PhonePe, Paytm) through Razorpay. On your phone the UPI app opens directly. Your order is confirmed only after the payment is verified, and you get a confirmation page with your tracking number.</p>
         </div>
         <p class="psm" id="paySoon" hidden>Send your order on WhatsApp. Pay at the counter or on delivery (cash, UPI or card).</p>
       </div>
@@ -1052,7 +1052,7 @@ let RZP=null;
 fetch('/api/rzp/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.enabled){RZP=c;window.__rzpTest=!!c.test;online=true;try{$('#adLink').hidden=true}catch(e){}}}).catch(()=>{}).finally(()=>{cfgDone=true;try{updateLink()}catch(e){}});
 setTimeout(()=>{if(!cfgDone){cfgDone=true;try{updateLink()}catch(e){}}},6000);
 function loadRzp(){return window.Razorpay?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-let UPILINK=false;try{const q=new URLSearchParams(location.search);if(q.has('upi'))localStorage.setItem('dlc-upilink',q.get('upi')==='0'?'0':'1');UPILINK=localStorage.getItem('dlc-upilink')==='1'}catch(e){}
+let UPILINK=true;try{const q=new URLSearchParams(location.search);if(q.has('upi'))localStorage.setItem('dlc-upilink',q.get('upi')==='0'?'0':'1');UPILINK=localStorage.getItem('dlc-upilink')!=='0'}catch(e){}
 /* back from a Razorpay UPI payment link */
 (async()=>{const q=new URLSearchParams(location.search);if(!q.get('razorpay_payment_link_id'))return;
   const b={};['razorpay_payment_id','razorpay_payment_link_id','razorpay_payment_link_reference_id','razorpay_payment_link_status','razorpay_signature'].forEach(k=>b[k]=q.get(k)||'');
