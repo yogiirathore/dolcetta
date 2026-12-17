@@ -554,7 +554,7 @@ body:has(.order.open) .fab{display:none} /* chat button would cover the cart for
         <div><label for="fName">Your name</label><input id="fName" name="name" required></div>
         <div><label for="fPhone">Phone</label><input id="fPhone" name="tel" type="tel" inputmode="tel"></div>
       </div>
-      <label for="fEmail">Email <span style="font-weight:400;color:var(--soft)">(optional, for order updates)</span></label><input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+      <label for="fEmail">Email <span style="font-weight:400;color:var(--soft)">(for order updates and My orders login)</span></label><input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
       <div class="two">
         <div><label for="fType">Order type</label><select id="fType"><option value="pickup">Pickup from shop</option><option value="dine">Dine-in</option><option value="pilani">Delivery in Pilani</option><option value="bits">Delivery to BITS Pilani campus</option><option value="out">Cake order outside Pilani</option></select></div>
         <div><label for="fTime">When</label><select id="fTime"><option>As soon as possible</option><option>In 30 minutes</option><option>In 1 hour</option><option>This evening</option></select></div>
@@ -792,8 +792,13 @@ body:has(.order.open) .fab{display:none} /* chat button would cover the cart for
 <section class="band"><div class="wrap"><div class="stcard" id="stBody"></div></div></section>
 </div>
 <div class="page" data-page="track" hidden>
-<div class="pgh"><div class="wrap"><p class="crumb"><a href="#home">Home</a> · My orders</p><h1>My orders</h1><p>Enter the mobile number you ordered with and your order number (it starts with DLC-, you got it after ordering and on WhatsApp).</p></div></div>
+<div class="pgh"><div class="wrap"><p class="crumb"><a href="#home">Home</a> · My orders</p><h1>My orders</h1><p>Log in with a one-time code to see all your orders and their status.</p></div></div>
 <section class="band"><div class="wrap"><div class="stcard">
+<div id="loginBox"><form id="otpForm" class="trform"><div><label for="otpWho">Email or mobile number</label><input id="otpWho" placeholder="you@example.com or 10-digit mobile" autocomplete="email" autocapitalize="off"></div>
+<div id="otpCodeRow" hidden><label for="otpCode">6-digit code</label><input id="otpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456"></div>
+<button class="btn" type="submit" id="otpBtn">Send code</button><p class="err" id="otpErr" role="status"></p></form>
+<p class="psm" style="margin-top:18px"><b>Or track one order</b> with your mobile number and order number (starts with DLC-).</p></div>
+<div id="custBar" hidden><p class="psm">Logged in as <b id="custWho"></b> · <a href="#" id="custOut">Log out</a></p></div>
 <form id="trForm" class="trform"><div><label for="trPhone">Mobile number</label><input id="trPhone" inputmode="numeric" maxlength="14" placeholder="10-digit mobile number" autocomplete="tel"></div>
 <div><label for="trId">Order number</label><input id="trId" placeholder="DLC-1512-3624" autocapitalize="characters" autocomplete="off"></div>
 <button class="btn" type="submit">Show my order</button><p class="err" id="trErr" role="status"></p></form>
@@ -1028,7 +1033,7 @@ $('#send').addEventListener('click',e=>{
   if(!shopOpenNow()){e.preventDefault();closedUi();$('#err').textContent=CLOSED_MSG;return}
   if(!cfgDone){e.preventDefault();$('#err').textContent='Loading secure payment, one moment…';return}
   if(online){e.preventDefault();
-    const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name.':$('#fPhone').value.replace(/\D/g,'').length<10?'Please add your 10-digit mobile number.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':'';
+    const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name.':$('#fPhone').value.replace(/\D/g,'').length<10?'Please add your 10-digit mobile number.':!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#fEmail').value.trim())?'Please add your email. You get order updates there and can see your orders in My orders.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':'';
     if(err){$('#err').textContent=err;return}
     payOnline();return}
   const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name so the shop knows whose order it is.':$('#fType').value==='out'&&!$('#fPhone').value.trim()?'Please add your phone number so we can call you about the cake order.':$('#fPhone').value.replace(/\D/g,'').length<10?'Please add your 10-digit mobile number. You will use it to track your order.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':PREPAID&&(UPI_ID||UPI_DEMO)&&!$('#fPaid').checked?`Please pay ${rupee(grand())} with your UPI app first, then tick "I have paid".`:PREPAID&&(UPI_ID||UPI_DEMO)&&$('#fUtr').value.trim()&&!/^\d{12}$/.test($('#fUtr').value.trim())?'UTR should be 12 digits (or leave it empty).':'';
@@ -1145,7 +1150,26 @@ async function trLoad(phone,id,quiet){
     clearInterval(trTimer);trTimer=setInterval(()=>{if(curPage==='track')trLoad(phone,id,true);else clearInterval(trTimer)},60000);
   }catch(e){$('#trErr').textContent='Could not reach the server. Please try again or ask us on WhatsApp.'}
 }
-function trInit(ref){
+let custTimer=0;const custTok=()=>{try{return localStorage.getItem('dlc-cust')||''}catch(e){return ''}};
+function custShow(d){$('#loginBox').hidden=true;$('#trForm').style.display='none';$('#custBar').hidden=false;$('#custWho').textContent=d.email||'';$('#trErr').textContent='';
+  const os=d.orders||[];$('#trOut').innerHTML=!os.length?'<p class="psm">No orders yet with this email. Orders you place with this email will show here.</p>':trCard(os[0],true)+(os.length>1?'<h3 style="margin:22px 0 8px">Your other orders</h3>'+os.slice(1).map(o=>trCard(o)).join(''):'')+`<div class="cta"><a class="btn line" href="#menu">Order more</a></div>`}
+async function custLoad(quiet){const t=custTok();if(!t)return false;
+  try{const r=await fetch('/api/orders/track',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'mine',token:t})});const d=await r.json().catch(()=>({}));
+    if(r.status===401){try{localStorage.removeItem('dlc-cust')}catch(e){}return false}if(!r.ok)return !!quiet;custShow(d);
+    clearInterval(custTimer);custTimer=setInterval(()=>{if(curPage==='track')custLoad(true);else clearInterval(custTimer)},60000);return true}catch(e){return false}}
+$('#otpForm').addEventListener('submit',async e=>{e.preventDefault();const who=$('#otpWho').value.trim(),step2=!$('#otpCodeRow').hidden;
+  if(!who){$('#otpErr').textContent='Enter your email or mobile number.';return}
+  $('#otpBtn').disabled=true;$('#otpErr').textContent=step2?'Checking…':'Sending code…';
+  try{const body=step2?{action:'login',who,code:$('#otpCode').value}:{action:'otp',who};
+    const r=await fetch('/api/orders/track',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
+    if(!r.ok){$('#otpErr').textContent=d.error||'Something went wrong. Please try again.';return}
+    if(!step2){$('#otpCodeRow').hidden=false;$('#otpBtn').textContent='Log in';$('#otpErr').textContent='Code sent to '+d.sentTo+'. It works for 10 minutes (check Spam for email).';$('#otpCode').focus();return}
+    try{localStorage.setItem('dlc-cust',d.token)}catch(e){}$('#otpErr').textContent='';custShow(d);custLoad(true)}
+  catch(e){$('#otpErr').textContent='Could not reach the server. Please try again.'}finally{$('#otpBtn').disabled=false}});
+$('#otpWho').addEventListener('input',()=>{if(!$('#otpCodeRow').hidden){$('#otpCodeRow').hidden=true;$('#otpBtn').textContent='Send code'}});
+$('#custOut').addEventListener('click',e=>{e.preventDefault();try{localStorage.removeItem('dlc-cust')}catch(e){}clearInterval(custTimer);$('#custBar').hidden=true;$('#loginBox').hidden=false;$('#trForm').style.display='';$('#trOut').innerHTML='';$('#otpCodeRow').hidden=true;$('#otpBtn').textContent='Send code'});
+async function trInit(ref){
+  if(custTok()&&await custLoad())return;
   let [ ,ph,id]=ref.split('/');if(!ph){try{const t=JSON.parse(localStorage.getItem('dlc-track')||'null');if(t){ph=t.phone;id=t.id}}catch(e){}}
   if(!ph){const last=ordersGet().find(o=>o.phone);if(last){ph=last.phone;id=last.id}}
   if(ph)$('#trPhone').value=ph;if(id)$('#trId').value=id;
