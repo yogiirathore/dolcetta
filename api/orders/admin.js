@@ -29,7 +29,7 @@ export async function POST(req) {
   }
   const u = whoami(req); if (!u) return json({ error: 'Please log in again' }, 401);
   if (b.action === 'testmail') {
-    if (!mailReady(process.env)) return json({ ok: false, error: 'RESEND_API_KEY or ORDER_EMAIL_TO missing in Vercel' });
+    if (!mailReady(process.env)) { const e = process.env; return json({ ok: false, error: !e.RESEND_API_KEY ? 'RESEND_API_KEY is missing in Vercel' : !String(e.RESEND_API_KEY).includes('re_') ? 'RESEND_API_KEY in Vercel is not a Resend key. Create a new key in Resend (it starts with re_), paste it, Save, Redeploy.' : 'ORDER_EMAIL_TO is missing in Vercel' }); }
     const ok = await sendMail(process.env, 'Test email from thedolcetta.com', `This is a test from your website.\nOrder emails will arrive here at ${process.env.ORDER_EMAIL_TO}.\nSent by ${u}, ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`);
     return json({ ok, to: process.env.ORDER_EMAIL_TO, error: ok ? '' : sendMail.last || 'send failed' });
   }
