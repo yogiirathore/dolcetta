@@ -36,7 +36,10 @@ export async function POST(req) {
     await kv('SET', 'otp:' + t.key, JSON.stringify({ h: codeHash(env, t.key, code), t: 0 }), 'EX', 600);
     const ok = t.via === 'whatsapp' ? await waSendCode(env, t.to, code) : await sendMail({ ...env, ORDER_EMAIL_TO: t.to }, `${code} is your The Dolcetta login code`,
       `Your code to see your orders at The Dolcetta: ${code}\n\nIt works for 10 minutes. If you did not ask for it, ignore this email.\n\nThe Dolcetta – A Bake House, Pilani`);
-    if (!ok) return json({ error: 'Could not send the code right now. Please try again, use your email, or use your order number.' }, 502);
+    if (!ok) { // reason helps the shop fix setup; email addresses are stripped from it
+      const reason = t.via === 'email' ? String(sendMail.last || (env.RESEND_API_KEY ? '' : 'RESEND_API_KEY missing')).replace(/[^\s"@]+@[^\s"]+/g, '[email]').slice(0, 220) : 'whatsapp';
+      return json({ error: 'Could not send the code right now. Please try again in a minute, or track with your order number below.', reason }, 502);
+    }
     return json({ ok: true, sentTo: where });
   }
   if (b.action === 'login') {
