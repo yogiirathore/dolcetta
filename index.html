@@ -1087,6 +1087,15 @@ async function plCheck(tries){const ref=(()=>{try{return localStorage.getItem('d
     if(v.status==='unknown'||v.status==='cancelled'||v.status==='expired'||v.status==='PAYMENT_FAILED'){try{localStorage.removeItem('dolcetta-pl')}catch(e){}return}
     if(document.hidden)return;await new Promise(r=>setTimeout(r,2500))}}finally{plBusy=false}}
 addEventListener('pageshow',()=>plCheck(8));document.addEventListener('visibilitychange',()=>{if(!document.hidden)plCheck(8)});
+/* on a computer: show the UPI payment link as a QR to scan with the phone, and wait for the payment */
+function plQr(link,amt){let m=$('#plqr');if(!m){m=document.createElement('div');m.id='plqr';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  m.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(40,20,15,.6);display:grid;place-items:center;padding:16px';document.body.appendChild(m)}
+  let svg='';try{const q=qrcode(0,'M');q.addData(link);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){}
+  m.innerHTML=`<div style="background:#fff;border-radius:18px;padding:22px;max-width:360px;width:100%;text-align:center"><h3 style="margin:0 0 6px">Scan to pay ${rupee(amt)}</h3><p class="psm" style="margin:0 0 10px">Scan with your phone camera or any UPI app (GPay, PhonePe, Paytm).</p><div id="plqrImg" style="width:240px;margin:0 auto">${svg}</div><p class="psm" id="plqrSt" style="margin:10px 0">Waiting for payment… this page updates by itself.</p><a class="btn" href="${link}">Pay on this computer instead</a><p style="margin:10px 0 0"><button type="button" class="mini" id="plqrX">Cancel</button></p></div>`;
+  m.style.display='grid';$('#plqrX').onclick=()=>{m.style.display='none';clearInterval(m._t)};
+  clearInterval(m._t);m._t=setInterval(async()=>{if(m.style.display==='none')return clearInterval(m._t);const ref=localStorage.getItem('dolcetta-pl');if(!ref){m.style.display='none';return clearInterval(m._t)}
+    try{const v=await (await fetch('/api/rzp/verify?check='+encodeURIComponent(ref),{cache:'no-store'})).json();if(v.paid){clearInterval(m._t);m.style.display='none';plCheck(1)}}catch(e){}},3000);
+  setTimeout(()=>clearInterval(m._t),20*60000)}
 async function rzpPay(){
   if(busy)return;busy=true;$('#err').textContent='Opening secure payment…';
   const ref=orderId(),body={ref,items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:$('#fName').value,phone:$('#fPhone').value,email:$('#fEmail').value}};
@@ -1098,7 +1107,7 @@ async function rzpPay(){
     const rec={id:d.ref,at:Date.now(),status:'CREATED',items:d.lines.map(l=>({n:l.n,q:l.q,t:l.t})),sub:d.grand-d.fee,fee:d.fee,total:d.grand,name:d.name,phone:d.phone,type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),test:RZP.test};
     const save1=(st,extra)=>{const a=ordersGet().filter(x=>x.id!==rec.id);Object.assign(rec,{status:st,paidAt:Date.now()},extra||{});ordersPut([rec,...a])};
     save1('CREATED');
-    if(UPILINK&&d.link){$('#err').textContent='Opening UPI payment…';try{localStorage.setItem('dolcetta-pl',rec.id)}catch(e){}location.href=d.link;return}
+    if(UPILINK&&d.link){try{localStorage.setItem('dolcetta-pl',rec.id)}catch(e){}if(!matchMedia('(pointer:coarse)').matches&&window.qrcode){busy=false;$('#err').textContent='';plQr(d.link,d.grand);return}$('#err').textContent='Opening UPI payment…';location.href=d.link;return}
     const r=new Razorpay({key:d.key_id,amount:d.amount,currency:'INR',name:'The Dolcetta',description:'Order '+d.ref,image:location.origin+'/img/logo.webp',order_id:d.order_id,
       prefill:{name:d.name,contact:'+91'+d.phone},notes:{ref:d.ref},theme:{color:'#b3233a'},
       config:{display:{blocks:{upi:{name:'Pay using any UPI app',instruments:[{method:'upi'}]}},sequence:['block.upi'],preferences:{show_default_blocks:true}}},
