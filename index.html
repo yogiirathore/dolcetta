@@ -1208,6 +1208,9 @@ $('#gwX').addEventListener('click',()=>{$('#gw').hidden=true;$('#err').textConte
 function alertTxt(o){return `NEW PAID ORDER ${o.id}${o.test?' (TEST)':''}\n${o.items.map(i=>`${i.q} x ${i.n} = ${rupee(i.t)}`).join('\n')}\nTotal paid: ${rupee(o.total)}${o.fee?` (incl. ${rupee(o.fee)} delivery)`:''}\n${o.type} · ${o.when}${o.addr?`\nAddress: ${o.addr}`:''}${o.note?`\nNotes: ${o.note}`:''}\nCustomer: ${o.name} ${o.phone}`}
 function renderStatus(ref){
   const [kind,id]=ref.split('/'),o=ordersGet().find(x=>x.id===id);
+  if(!o&&kind==='paid'){ /* paid, but the UPI app brought the customer back in another browser: no local copy of the order here */
+    $('#stH').textContent='Order confirmed';$('#stSub').textContent='Payment received. The shop has your order.';
+    $('#stBody').innerHTML=`<span class="stbadge ok">✓ Payment received · Order confirmed · Tracking no. ${String(id).replace(/[^\w-]/g,'')}</span><p style="margin-top:14px">Your order details and live status are in My orders. Log in there with the email you gave at checkout.</p><div class="cta"><a class="btn" href="#track">My orders</a><a class="btn line" href="#menu">Order more</a></div>`;return}
   if(!o){$('#stH').textContent='Order not found';$('#stSub').textContent='';$('#stBody').innerHTML='<p>We could not find this order on this device.</p><a class="btn" href="#menu">Back to menu</a>';return}
   if(kind==='sent'){
     const paid=o.status==='SENT_PAID';

@@ -1,4 +1,4 @@
-// Customer "My orders".
+// Customer "My orders". Per-IP limits are high on purpose: BITS campus students share one IP; per-email/per-code limits stop guessing.
 //  POST {phone, id}                 -> that one order only (mobile number AND order number must match)
 //  POST {action:'otp', who}         -> who = email or 10-digit mobile. Mobile: code on WhatsApp (if set up), else on the email saved
 //                                      with that mobile's orders. Email: code on that email.
@@ -24,7 +24,7 @@ export async function POST(req) {
   if (!storeReady()) return json({ error: 'Order tracking is not set up yet. Please ask us on WhatsApp.' }, 503);
   let b; try { b = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
   if (b.action === 'otp') {
-    if (await limited(req, 'otp', 8, 900)) return json({ error: 'Too many tries. Please wait 15 minutes.' }, 429);
+    if (await limited(req, 'otp', 40, 900)) return json({ error: 'Too many tries. Please wait 15 minutes.' }, 429);
     const t = await target(env, b.who);
     if (!t) return json({ error: 'Enter your email or 10-digit mobile number.' }, 400);
     if (t.via === 'none') return json({ error: 'No email is saved with this mobile number. Enter the email you ordered with, or use your order number below.' }, 404);
@@ -40,7 +40,7 @@ export async function POST(req) {
     return json({ ok: true, sentTo: where });
   }
   if (b.action === 'login') {
-    if (await limited(req, 'otplogin', 20, 900)) return json({ error: 'Too many tries. Please wait 15 minutes.' }, 429);
+    if (await limited(req, 'otplogin', 100, 900)) return json({ error: 'Too many tries. Please wait 15 minutes.' }, 429);
     const t = await target(env, b.who), code = String(b.code || '').replace(/\D/g, '');
     const raw = t?.key ? await kv('GET', 'otp:' + t.key) : null;
     if (!raw) return json({ error: 'Code expired. Please ask for a new code.' }, 400);
@@ -54,7 +54,7 @@ export async function POST(req) {
     const key = custEmail(env, b.token); if (!key || !/^(email|phone):/.test(key)) return json({ error: 'Please log in again.' }, 401);
     return json({ email: shown(key), orders: await myOrders(key) });
   }
-  if (await limited(req, 'track', 60, 600)) return json({ error: 'Too many tries. Please wait a few minutes.' }, 429);
+  if (await limited(req, 'track', 300, 600)) return json({ error: 'Too many tries. Please wait a few minutes.' }, 429);
   const phone = String(b.phone || '').replace(/\D/g, '').slice(-10), id = String(b.id || '').trim().toUpperCase();
   const o = phone.length === 10 && /^DLC-[\d-]{4,12}$/.test(id) ? await getOrder(id) : null;
   if (!o || o.phone !== phone) return json({ error: 'No order found for this mobile number and order number.' }, 404);
