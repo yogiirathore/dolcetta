@@ -262,6 +262,8 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 .fab i svg{width:22px;height:22px}
 .fab:hover{filter:brightness(1.1)}
 .fab[hidden],.bot[hidden]{display:none!important}
+.closed-note{margin:10px 0;padding:10px 14px;border-radius:12px;background:#fff3cd;color:#7a5200;font-size:14px;font-weight:500}
+#send.off{opacity:.45;filter:grayscale(1)}
 body:has(.order.open) .fab{display:none} /* chat button would cover the cart form on phones */
 .bot{position:fixed;right:16px;bottom:84px;z-index:70;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100vh - 110px));display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 30px 70px #2a151266;animation:pop-in .35s both}
 .bot[hidden]{display:none}
@@ -534,7 +536,7 @@ body:has(.order.open) .fab{display:none} /* chat button would cover the cart for
 <div class="pgh"><div class="wrap"><p class="crumb"><a href="#home">Home</a> · Our menu</p><h1>Our menu</h1><p>Tap a picture to see it closer, tap + to add. Pay online with UPI or card, or order by chat or voice.</p></div></div>
 <div class="tabs"><div class="wrap">
   <div class="scroll" id="tabs" role="tablist" aria-label="Menu categories"></div>
-  <input class="search" id="q" type="search" placeholder="Search menu" aria-label="Search the menu">
+  <input class="search" id="q" type="search" placeholder="Search" aria-label="Search the menu">
   <button class="cartbtn" id="cartBtn" aria-label="View your order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="lbl">Cart</span><span class="badge" id="badge"></span></button>
 </div></div>
 
@@ -586,6 +588,7 @@ body:has(.order.open) .fab{display:none} /* chat button would cover the cart for
         </div>
         <p class="psm" id="paySoon" hidden>Send your order on WhatsApp. Pay at the counter or on delivery (cash, UPI or card).</p>
       </div>
+      <p class="closed-note" id="closedNote" role="status" hidden>🌙 We are closed right now. Online orders are open daily from 9 AM to 11 PM.</p>
       <a class="btn wa" id="send" href="https://wa.me/917300182627" target="_blank" rel="noopener">Send order on WhatsApp</a>
       <p class="err" id="err" role="status"></p>
       <button type="button" class="mini" id="copy">Copy order text</button> · <button type="button" class="mini" id="clear">Clear order</button>
@@ -841,6 +844,11 @@ let online=PAY_ONLINE||PAY_DEMO;
 let cfgDone=PAY_DEMO||location.protocol==='file:'; /* wait for /api/rzp/config before showing any pay option */
 /* Number that receives WhatsApp orders and party enquiries: shop number (Jerry chose for launch, Dec 11). */
 const WA='917300182627';
+/* Orders only while open: 9 AM to 11 PM India time (Jerry, Dec 17). Server checks it too. */
+const shopOpenNow=()=>{const h=new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4).getHours();return h>=9&&h<23};
+const CLOSED_MSG='We are closed right now. Online orders are open daily from 9 AM to 11 PM. Please order after 9 AM.';
+function closedUi(){const c=!shopOpenNow();$('#closedNote').hidden=!c;$('#send').classList.toggle('off',c)}
+setInterval(()=>{try{closedUi()}catch(e){}},60000);
 const RG='Regular',LG='Large';
 /* [group, id, title, note, symbol, default colour, items[[name, price | [reg, large], colour?, sub?]]] */
 const MENU=[
@@ -966,7 +974,7 @@ function dnote(total){
   if(t==='out')n='Outside Pilani we deliver cakes only. Your cake is dispatched the same day or next day, and we will call you first to confirm.';
   $('#dnote').textContent=n;
 }
-function updateLink(){dnote(lines().reduce((a,l)=>a+l.t,0));payUpdate();$('#send').href=`https://wa.me/${WA}?text=${encodeURIComponent(message())}`}
+function updateLink(){try{closedUi()}catch(e){}dnote(lines().reduce((a,l)=>a+l.t,0));payUpdate();$('#send').href=`https://wa.me/${WA}?text=${encodeURIComponent(message())}`}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1600)}
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function popCart(){const b=$('#cartBtn');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
@@ -1017,6 +1025,7 @@ async function payOnline(){
   busy=false;
 }
 $('#send').addEventListener('click',e=>{
+  if(!shopOpenNow()){e.preventDefault();closedUi();$('#err').textContent=CLOSED_MSG;return}
   if(!cfgDone){e.preventDefault();$('#err').textContent='Loading secure payment, one moment…';return}
   if(online){e.preventDefault();
     const err=!lines().length?'Add at least one item to your order first.':!$('#fName').value.trim()?'Please add your name.':$('#fPhone').value.replace(/\D/g,'').length<10?'Please add your 10-digit mobile number.':DELIV.includes($('#fType').value)&&!$('#fAddr').value.trim()?'Please add your delivery address.':'';

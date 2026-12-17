@@ -1,11 +1,12 @@
 // POST: prices the cart on the server and creates a Razorpay order. Customer details go into the order notes,
 // so every paid order shows them in the Razorpay dashboard too.
-import { json, rzpReady, keyId, priceCart, rzp, clean, TYPES } from '../../lib/shop.js';
+import { json, rzpReady, keyId, priceCart, rzp, clean, TYPES, shopOpen, CLOSED_MSG } from '../../lib/shop.js';
 import { storeReady, putOrder, getOrder } from '../../lib/store.js';
 import { buildOrder } from '../../lib/neworder.js';
 export async function POST(req) {
   const env = process.env;
   if (!rzpReady(env)) return json({ error: 'Online payment is not set up yet.' }, 503);
+  if (!shopOpen()) return json({ error: CLOSED_MSG, closed: true }, 403);
   let body; try { body = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
   let c; try { c = priceCart(body); } catch { return json({ error: 'Your cart has an item we could not price. Please refresh and try again.' }, 400); }
   const name = clean(body.customer?.name, 60), phone = clean(body.customer?.phone, 15).replace(/\D/g, '').slice(-10);
