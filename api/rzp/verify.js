@@ -2,10 +2,18 @@
 // for this order is captured/authorized for the exact order amount.
 import { json, rzpReady, rzp, checkoutSig, keySecret, notify, alertText, keyId, mailCustomer, hmacHex, safeEq, orderText } from '../../lib/shop.js';
 import { storeReady, getOrder, putOrder } from '../../lib/store.js';
+import { settleLink } from '../../lib/paylink.js';
+// GET ?check=REF: customer came back from the UPI app; ask Razorpay if the link was paid.
+export async function GET(req) {
+  if (!rzpReady(process.env)) return json({ error: 'not set up' }, 503);
+  const ref = new URL(req.url).searchParams.get('check');
+  try { return json(await settleLink(process.env, ref, 'return-check'), 200, { 'cache-control': 'no-store' }); } catch (e) { return json({ paid: false, status: 'error' }); }
+}
 export async function POST(req) {
   const env = process.env;
   if (!rzpReady(env)) return json({ error: 'not set up' }, 503);
   let b; try { b = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
+  if (b?.check) { try { return json(await settleLink(env, b.check, 'return-check')); } catch { return json({ paid: false, status: 'error' }); } }
   if (b?.razorpay_payment_link_id) {
     const { razorpay_payment_link_id: lid, razorpay_payment_link_reference_id: lref = '', razorpay_payment_link_status: lst = '', razorpay_payment_id: lpid, razorpay_signature: lsig } = b;
     if (!lpid || !safeEq(hmacHex(keySecret(env), `${lid}|${lref}|${lst}|${lpid}`), lsig || '')) return json({ paid: false, error: 'Payment could not be verified.' }, 400);

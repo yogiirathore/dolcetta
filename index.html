@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="only light">
 <title>The Dolcetta Ordering</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://rzp.io"><link rel="dns-prefetch" href="https://razorpay.com"><link rel="dns-prefetch" href="https://api.razorpay.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion, tender and elegant: a bake house you can order from
@@ -1062,6 +1063,16 @@ let UPILINK=true;try{const q=new URLSearchParams(location.search);if(q.has('upi'
   const a=ordersGet(),o=a.find(x=>x.id===ref);if(o){Object.assign(o,{status:v.paid?'PAID':'FAILED',pay:b.razorpay_payment_id,paidAt:Date.now()});ordersPut(a)}
   if(v.paid){cart={};save();try{renderPicks();renderMenu();renderCart()}catch(e){}try{localStorage.removeItem('dolcetta-oid');localStorage.removeItem('dolcetta-pl')}catch(e){}}
   location.hash=(v.paid?'paid/':'failed/')+ref})();
+/* customer came back from the UPI app without the redirect: ask the server if the payment went through */
+let plBusy=false;
+async function plCheck(tries){const ref=(()=>{try{return localStorage.getItem('dolcetta-pl')}catch(e){return null}})();
+  if(!ref||plBusy||new URLSearchParams(location.search).get('razorpay_payment_link_id'))return;plBusy=true;
+  try{for(let i=0;i<(tries||1);i++){let v={};try{v=await (await fetch('/api/rzp/verify?check='+encodeURIComponent(ref),{cache:'no-store'})).json()}catch(e){}
+    if(v.paid){const a=ordersGet(),o=a.find(x=>x.id===ref);if(o){Object.assign(o,{status:'PAID',paidAt:Date.now()});ordersPut(a)}
+      cart={};save();try{renderPicks();renderMenu();renderCart()}catch(e){}try{localStorage.removeItem('dolcetta-pl');localStorage.removeItem('dolcetta-oid')}catch(e){}setTimeout(()=>{location.hash='paid/'+ref},400);return}
+    if(v.status==='unknown'||v.status==='cancelled'||v.status==='expired'||v.status==='PAYMENT_FAILED'){try{localStorage.removeItem('dolcetta-pl')}catch(e){}return}
+    if(document.hidden)return;await new Promise(r=>setTimeout(r,2500))}}finally{plBusy=false}}
+addEventListener('pageshow',()=>plCheck(8));document.addEventListener('visibilitychange',()=>{if(!document.hidden)plCheck(8)});
 async function rzpPay(){
   if(busy)return;busy=true;$('#err').textContent='Opening secure payment…';
   const ref=orderId(),body={ref,items:lines().map(l=>({id:l.it.id,sz:l.sz,q:l.q})),type:$('#fType').value,when:$('#fTime').value,address:$('#fAddr').value,note:$('#fNote').value,customer:{name:$('#fName').value,phone:$('#fPhone').value,email:$('#fEmail').value}};
@@ -1069,7 +1080,7 @@ async function rzpPay(){
     if(UPILINK)body.mode='upilink';
     const [res]=await Promise.all([fetch('/api/rzp/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),UPILINK?0:loadRzp()]);
     const d=await res.json().catch(()=>({}));
-    if(!res.ok||!d.order_id){$('#err').textContent=(d.error||'Online payment is not available right now.')+' Please try again, or call the shop on 073001 82627.';busy=false;return}
+    if(!res.ok||!(d.order_id||d.link)){$('#err').textContent=(d.error||'Online payment is not available right now.')+' Please try again, or call the shop on 073001 82627.';busy=false;return}
     const rec={id:d.ref,at:Date.now(),status:'CREATED',items:d.lines.map(l=>({n:l.n,q:l.q,t:l.t})),sub:d.grand-d.fee,fee:d.fee,total:d.grand,name:d.name,phone:d.phone,type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),test:RZP.test};
     const save1=(st,extra)=>{const a=ordersGet().filter(x=>x.id!==rec.id);Object.assign(rec,{status:st,paidAt:Date.now()},extra||{});ordersPut([rec,...a])};
     save1('CREATED');
