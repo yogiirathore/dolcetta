@@ -1,6 +1,7 @@
 // POST: prices the cart on the server and creates a Razorpay order. Customer details go into the order notes,
 // so every paid order shows them in the Razorpay dashboard too.
-import { json, rzpReady, keyId, priceCart, rzp, clean, TYPES, shopOpen, CLOSED_MSG } from '../../lib/shop.js';
+import { json, rzpReady, keyId, priceCart, rzp, clean, TYPES, shopOpen, CLOSED_MSG, notify, orderText, mailCustomer } from '../../lib/shop.js';
+export const TEST_ITEM = 'savoury-test-item-testing-only-'; // remove with the Test item before launch
 import { storeReady, putOrder, getOrder } from '../../lib/store.js';
 import { buildOrder } from '../../lib/neworder.js';
 export async function POST(req) {
@@ -13,6 +14,13 @@ export async function POST(req) {
   if (!name || phone.length !== 10) return json({ error: 'Please add your name and 10-digit mobile number.' }, 400);
   if ((c.type === 'pilani' || c.type === 'bits' || c.type === 'out') && !clean(body.address)) return json({ error: 'Please add your delivery address.' }, 400);
   const ref = /^DLC-\d{4}-\d{4}$/.test(body.ref) ? body.ref : 'DLC-' + Date.now().toString().slice(-8);
+  if (c.lines.every(l => l.id === TEST_ITEM)) { // FREE TEST ORDER: no payment, clearly marked TEST
+    if (!storeReady()) return json({ error: 'Storage not ready' }, 503);
+    const rec = buildOrder({ ...body, ref }, 'PLACED'); rec.id = ref; rec.channel = 'test'; rec.test = true; rec.freeTest = true; rec.grand = 0;
+    await putOrder(rec, true);
+    try { await mailCustomer(env, rec); await notify(env, 'TEST order ' + ref, orderText(rec, 'TEST ORDER (free, do not prepare)')); } catch (e) { console.error(e); }
+    return json({ free: true, ref, grand: 0, lines: c.lines, fee: 0, name, phone });
+  }
   const items = c.lines.map(l => `${l.q} x ${l.n} = ₹${l.t}`).join('\n') + (c.fee ? `\nDelivery ₹${c.fee}` : '');
   if (body.mode === 'upilink') { // UPI-only payment link: one Razorpay call, one store write (faster on phones)
     let link; try { link = await rzp(env, '/payment_links', { method: 'POST', body: JSON.stringify({

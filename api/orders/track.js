@@ -4,8 +4,8 @@
 //                                      with that mobile's orders. Email: code on that email.
 //  POST {action:'login', who, code} -> {token, orders}
 //  POST {action:'mine', token}      -> {orders}
-import { json, sendMail } from '../../lib/shop.js';
-import { storeReady, getOrder, listIds, getMany, publicView, limited, kv } from '../../lib/store.js';
+import { json, sendMail, mailCustomer, telegram } from '../../lib/shop.js';
+import { setStatus, storeReady, getOrder, listIds, getMany, publicView, limited, kv } from '../../lib/store.js';
 import { newCode, codeHash, custToken, custEmail, maskEmail, maskPhone, waReady, waSendCode } from '../../lib/custauth.js';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Where the code goes: {key:'email:x' | 'phone:9..', via:'email'|'whatsapp', to}
@@ -23,6 +23,17 @@ export async function POST(req) {
   const env = process.env;
   if (!storeReady()) return json({ error: 'Order tracking is not set up yet. Please ask us on WhatsApp.' }, 503);
   let b; try { b = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
+  if (b.action === 'testnext') { // only for free TEST orders (Test item); lets anyone walk the status flow end to end
+    if (await limited(req, 'testnext', 30, 600)) return json({ error: 'Too many tries.' }, 429);
+    const o = await getOrder(String(b.id || '')); if (!o || !o.freeTest) return json({ error: 'Only TEST orders can be moved here.' }, 403);
+    const deliv = /Delivery|outside/i.test(o.typeLabel || '');
+    const flow = ['PLACED', 'CONFIRMED', 'PREPARING', deliv ? 'OUT_FOR_DELIVERY' : 'READY', 'DELIVERED'];
+    const i = flow.indexOf(o.status); if (i < 0 || i === flow.length - 1) return json({ order: publicView(o), done: true });
+    const n = await setStatus(o.id, flow[i + 1], 'test');
+    const emailed = await mailCustomer(env, n).catch(() => false);
+    try { await telegram(env, `TEST order ${o.id} → ${flow[i + 1]}`); } catch {}
+    return json({ order: publicView(n), emailed });
+  }
   if (b.action === 'otp') {
     if (await limited(req, 'otp', 40, 900)) return json({ error: 'Too many tries. Please wait 15 minutes.' }, 429);
     const t = await target(env, b.who);

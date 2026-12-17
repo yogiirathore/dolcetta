@@ -1103,6 +1103,7 @@ async function rzpPay(){
     if(UPILINK)body.mode='upilink';
     const [res]=await Promise.all([fetch('/api/rzp/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),UPILINK?0:loadRzp()]);
     const d=await res.json().catch(()=>({}));
+    if(res.ok&&d.free){const a=ordersGet().filter(x=>x.id!==d.ref);ordersPut([{id:d.ref,at:Date.now(),status:'PAID',pay:'TEST-FREE',items:d.lines.map(l=>({n:l.n,q:l.q,t:l.t})),sub:0,fee:0,total:0,name:d.name,phone:d.phone,type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),test:true},...a]);cart={};save();try{renderPicks();renderMenu();renderCart()}catch(e){}busy=false;$('#err').textContent='';location.hash='paid/'+d.ref;return}
     if(!res.ok||!(d.order_id||d.link)){$('#err').textContent=(d.error||'Online payment is not available right now.')+' Please try again, or call the shop on 073001 82627.';busy=false;return}
     const rec={id:d.ref,at:Date.now(),status:'CREATED',items:d.lines.map(l=>({n:l.n,q:l.q,t:l.t})),sub:d.grand-d.fee,fee:d.fee,total:d.grand,name:d.name,phone:d.phone,type:$('#fType').selectedOptions[0].text,when:$('#fTime').value,addr:$('#fAddr').value.trim(),note:$('#fNote').value.trim(),test:RZP.test};
     const save1=(st,extra)=>{const a=ordersGet().filter(x=>x.id!==rec.id);Object.assign(rec,{status:st,paidAt:Date.now()},extra||{});ordersPut([rec,...a])};
@@ -1137,6 +1138,11 @@ function sentOrder(){
 
 
 /* My orders (tracking) */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-testnext]');if(!b)return;b.disabled=true;b.textContent='Updating…';
+  try{const r=await fetch('/api/orders/track',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'testnext',id:b.dataset.testnext})});const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'Failed');
+    const t=JSON.parse(localStorage.getItem('dlc-track')||'null');if(custTok()){custLoad(true);return}if(t&&t.id===d.order.id){trLoad(t.phone,t.id,true);return}
+    location.reload()}catch(x){b.disabled=false;b.textContent=x.message}});
 const STLABEL={PAYMENT_PENDING:'Waiting for payment',PLACED:'Order placed',PAID:'Paid online',CONFIRMED:'Confirmed by shop',PREPARING:'Being prepared',READY:'Ready for pickup',OUT_FOR_DELIVERY:'Out for delivery',DELIVERED:'Delivered',CANCELLED:'Cancelled',PAYMENT_FAILED:'Payment failed'};
 function trSteps(o){
   const deliv=/Delivery|outside/i.test(o.type||''),flow=['PLACED','CONFIRMED','PREPARING',deliv?'OUT_FOR_DELIVERY':'READY','DELIVERED'];
@@ -1147,7 +1153,7 @@ function trSteps(o){
 }
 function trCard(o,big){return `<div class="${big?'':'adrow'}"><span class="stbadge ${/CANCELLED|FAILED/.test(o.status)?'no':'ok'}">${STLABEL[o.status]||o.status}</span>
   <h3 style="margin:12px 0 2px">Order ${o.id}</h3><p class="psm" style="margin:0">${new Date(o.at).toLocaleString('en-IN')} · ${o.type||''}${o.when?' · '+o.when:''}</p>
-  ${big?trSteps(o):''}<ul>${(o.items||[]).map(i=>`<li>${i.q} × ${i.n} · ${rupee(i.t)}</li>`).join('')}</ul><p><b>Total: ${rupee(o.total)}</b>${o.fee?` (incl. ${rupee(o.fee)} delivery)`:''}</p></div>`}
+  ${o.test?`<p class="psm" style="color:#a11b2b"><b>TEST order (no payment).</b> ${big&&o.status!=='DELIVERED'?`<button class="btn line" type="button" data-testnext="${o.id}">TEST: move to next status</button>`:''}</p>`:''}${big?trSteps(o):''}<ul>${(o.items||[]).map(i=>`<li>${i.q} × ${i.n} · ${rupee(i.t)}</li>`).join('')}</ul><p><b>Total: ${rupee(o.total)}</b>${o.fee?` (incl. ${rupee(o.fee)} delivery)`:''}</p></div>`}
 let trTimer=0;
 async function trLoad(phone,id,quiet){
   if(!quiet){$('#trErr').textContent='Looking up your order…';$('#trOut').innerHTML=''}
