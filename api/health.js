@@ -14,7 +14,7 @@ export async function GET(req) {
   if (req && new URL(req.url).searchParams.get('mailtest') === '1') {
     if (await limited(req, 'mailtest', 5, 3600)) mailtest = 'rate limited';
     else { const ok = await sendMail({ ...process.env, ORDER_EMAIL_TO: 'delivered@resend.dev' }, 'Dolcetta mail test', 'Test from /api/health');
-      mailtest = { ok, from: process.env.ORDER_EMAIL_FROM ? 'custom: ' + String(process.env.ORDER_EMAIL_FROM).replace(/^[^<]*</, '<').replace(/<[^@>]*@/, '<…@') : 'default <orders@thedolcetta.com>', resend: ok ? '' : String(sendMail.last || '').replace(/[^\s"@]+@[^\s"]+/g, '[email]').slice(0, 300) }; }
+      mailtest = { ok, keyShape: (() => { const r = String(process.env.RESEND_API_KEY || ''); return { startsRe: /^\s*re_/.test(r), len: r.length, cleanedLen: (r.match(/re_[A-Za-z0-9_]+/) || [''])[0].length }; })(), from: process.env.ORDER_EMAIL_FROM ? 'custom: ' + String(process.env.ORDER_EMAIL_FROM).replace(/^[^<]*</, '<').replace(/<[^@>]*@/, '<…@') : 'default <orders@thedolcetta.com>', resend: ok ? '' : String(sendMail.last || '').replace(/[^\s"@]+@[^\s"]+/g, '[email]').slice(0, 300) }; }
   }
   const id = keyId(process.env); const raw = String(process.env.RAZORPAY_KEY_ID || '');
   return json({ razorpay: rzpReady(process.env) ? (id.startsWith('rzp_live') ? 'live' : 'test') : (raw && !id ? 'key_id_wrong' : 'missing'), storage: store, adminKey: process.env.ADMIN_KEY ? 'set' : 'missing', orderEmail: mailReady(process.env) ? 'set' : 'missing', crmLogins: users().size, rzpAuth, keysSwapped: keysSwapped(process.env), secretSet: !!keySecret(process.env), methods, mailtest });
