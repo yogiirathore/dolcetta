@@ -261,6 +261,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 .fab i svg{width:22px;height:22px}
 .fab:hover{filter:brightness(1.1)}
 .fab[hidden],.bot[hidden]{display:none!important}
+body:has(.order.open) .fab{display:none} /* chat button would cover the cart form on phones */
 .bot{position:fixed;right:16px;bottom:84px;z-index:70;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100vh - 110px));display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 30px 70px #2a151266;animation:pop-in .35s both}
 .bot[hidden]{display:none}
 .bhead{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#4a2a22,#3b211b);color:#fff}
@@ -291,7 +292,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 
 /* pages */
 .page[hidden]{display:none!important}
-.page{animation:pgIn .45s ease both}
+.page{animation:pgIn .45s ease backwards} /* not "both": a kept transform would trap the fixed mobile cart drawer inside the page */
 @keyframes pgIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .top{position:absolute}
 .top nav .pill[aria-current="page"]{background:#fff;color:var(--choc);border-color:#fff}
@@ -491,7 +492,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
   <div class="wrap hgrid">
     <div class="cap">
       <h1><span>A Bake House · Pilani</span>The Dolcetta</h1>
-      <p>Premium cakes, pastries, brownies and handcrafted shakes and coffee. Pick your favourites and send your order straight to the shop on WhatsApp. Free delivery across Pilani and BITS campus on orders over ₹500, in about 30 minutes.</p>
+      <p>Premium cakes, pastries, brownies and handcrafted shakes and coffee. Pick your favourites and order online in a minute. Free delivery across Pilani and BITS campus on orders of ₹500 and above, in about 30 minutes.</p>
       <div class="cta"><a class="btn" href="#menu">Start your order</a><a class="btn ghost" href="#party">Book the party hall</a></div>
     </div>
     <div class="hpic">
@@ -518,7 +519,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
   <h2 class="orn">Step inside</h2>
   <div class="xgrid">
     <a class="xcard" href="#menu"><b>Menu</b><span>Cakes, pastries, brownies, shakes and coffee with prices</span></a>
-    <a class="xcard" href="#order"><b>Order now</b><span>Pickup, dine-in or delivery in Pilani and BITS on WhatsApp</span></a>
+    <a class="xcard" href="#order"><b>Order now</b><span>Pickup, dine-in or delivery in Pilani and BITS campus</span></a>
     <a class="xcard" href="#party"><b>Party hall</b><span>Birthdays and small celebrations, decor and cake</span></a>
     <a class="xcard" href="#stalls"><b>Event stalls</b><span>Our dessert and drinks stall at weddings, parties and events</span></a>
     <a class="xcard" href="#about"><b>About us</b><span>Our bake house, our story and our space</span></a>
@@ -532,7 +533,7 @@ a.ccard:hover{transform:translateY(-3px);border-color:var(--gold)}
 <div class="pgh"><div class="wrap"><p class="crumb"><a href="#home">Home</a> · Our menu</p><h1>Our menu</h1><p>Tap a picture to see it closer, tap + to add. Pay online with UPI or card, or order by chat or voice.</p></div></div>
 <div class="tabs"><div class="wrap">
   <div class="scroll" id="tabs" role="tablist" aria-label="Menu categories"></div>
-  <input class="search" id="q" type="search" placeholder="Search the menu" aria-label="Search the menu">
+  <input class="search" id="q" type="search" placeholder="Search menu" aria-label="Search the menu">
   <button class="cartbtn" id="cartBtn" aria-label="View your order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="lbl">Cart</span><span class="badge" id="badge"></span></button>
 </div></div>
 
@@ -1214,9 +1215,9 @@ function route(){
 window.addEventListener('hashchange',route);route();
 let seen=false;try{seen=sessionStorage.getItem('dolcetta-intro')==='1'}catch(e){}
 (function live(){
-  const d=new Date(),h=d.getHours()+d.getMinutes()/60,open=h>=9&&h<23;
+  const d=new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4),h=d.getHours()+d.getMinutes()/60,open=h>=9&&h<23; // shop hours in India time (IST), whatever the phone's time zone
   $('#greet').textContent=h<12?'Good morning, welcome in!':h<17?'Good afternoon, welcome in!':'Good evening, welcome in!';
-  $('#liveTxt').textContent=open?`Open now · until 11 PM`:'Closed now · opens 9 AM. You can still place an order';
+  $('#liveTxt').textContent=open?`Open now · until 11 PM`:'Closed now · opens 9 AM';
   if(!open)$('.live').classList.add('closed');
   if(!calm())$('#motes').innerHTML=Array.from({length:22},(_,i)=>`<i style="left:${(i*37)%100}%;animation-duration:${7+(i*13)%9}s;animation-delay:-${(i*7)%11}s;transform:scale(${.6+(i%5)*.25})"></i>`).join('');
 })();

@@ -1,11 +1,12 @@
 // POST: saves a WhatsApp/UPI order so the customer can track it and the shop can update its status.
 import { json, notify, orderText, mailCustomer, clean } from '../../lib/shop.js';
-import { storeReady, getOrder, putOrder, putEnq, kv } from '../../lib/store.js';
+import { storeReady, getOrder, putOrder, putEnq, kv, limited } from '../../lib/store.js';
 import { buildOrder } from '../../lib/neworder.js';
 export async function POST(req) {
   if (!storeReady()) return json({ error: 'not set up' }, 503);
   let body; try { body = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
   if (body.kind === 'enquiry') return enquiry(body, req);
+  if (await limited(req, 'order', 100, 3600)) return json({ error: 'Too many orders from this network. Please call or WhatsApp us.' }, 429);
   let o; try { o = buildOrder(body, 'PLACED'); } catch (e) { return json({ error: e.user ? e.message : 'Could not read the cart.' }, 400); }
   o.upiClaimed = !!body.upiClaimed; o.channel = 'whatsapp';
   const old = await getOrder(o.id);
