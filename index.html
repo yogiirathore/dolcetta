@@ -1162,7 +1162,7 @@ $('#otpForm').addEventListener('submit',async e=>{e.preventDefault();const who=$
   $('#otpBtn').disabled=true;$('#otpErr').textContent=step2?'Checking…':'Sending code…';
   try{const body=step2?{action:'login',who,code:$('#otpCode').value}:{action:'otp',who};
     const r=await fetch('/api/orders/track',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
-    if(!r.ok){$('#otpErr').textContent=d.error||'Something went wrong. Please try again.';return}
+    if(!r.ok){$('#otpErr').textContent=(d.error||'Something went wrong. Please try again.')+(d.reason?' [Shop info: '+d.reason+']':'');return}
     if(!step2){$('#otpCodeRow').hidden=false;$('#otpBtn').textContent='Log in';$('#otpErr').textContent='Code sent to '+d.sentTo+'. It works for 10 minutes (check Spam for email).';$('#otpCode').focus();return}
     try{localStorage.setItem('dlc-cust',d.token)}catch(e){}$('#otpErr').textContent='';custShow(d);custLoad(true)}
   catch(e){$('#otpErr').textContent='Could not reach the server. Please try again.'}finally{$('#otpBtn').disabled=false}});
